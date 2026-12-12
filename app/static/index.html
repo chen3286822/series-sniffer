@@ -138,10 +138,10 @@
 <body>
   <div class="container">
     <header>
-      <h1>🎬 美剧磁力嗅探 · NAS 一键下载</h1>
+      <h1>美剧磁力嗅探 · NAS 一键下载</h1>
       <div style="display:flex; gap:8px; align-items:center;">
         <a id="qbWebLink" class="qb-link" href="#" target="_blank">打开 qBittorrent ↗</a>
-        <button class="btn btn-secondary btn-sm" onclick="toggleSettings()">⚙️ 下载器设置</button>
+        <button class="btn btn-secondary btn-sm" onclick="toggleSettings()">下载器设置</button>
       </div>
     </header>
 
@@ -168,7 +168,7 @@
       <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-sm" onclick="saveSettings()">保存设置</button>
         <button class="btn btn-secondary btn-sm" onclick="testQb()">测试连接</button>
-        <button class="btn btn-secondary btn-sm" onclick="syncTrackers()">🚀 同步公共 Tracker 加速</button>
+        <button class="btn btn-secondary btn-sm" onclick="syncTrackers()">同步公共 Tracker 加速</button>
       </div>
       <div id="cfgStatus" class="status"></div>
     </div>
@@ -176,7 +176,7 @@
     <div class="card">
       <div class="input-row">
         <input id="targetUrl" type="url" placeholder="粘贴美剧详情页网址，例如：https://www.meijutt.org/mhkh/zhihuanwangdisanji/" />
-        <button id="sniffBtn" class="btn" onclick="doSniff()">🔍 嗅探磁力</button>
+        <button id="sniffBtn" class="btn" onclick="doSniff()">嗅探磁力</button>
       </div>
       <div id="sniffStatus" class="status"></div>
     </div>
@@ -190,7 +190,7 @@
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-secondary btn-sm" onclick="selectAll(true)">全选本页</button>
           <button class="btn btn-secondary btn-sm" onclick="selectAll(false)">取消全选</button>
-          <button id="downloadSelectedBtn" class="btn btn-sm" onclick="downloadSelected()">⬇️ 一键下载选中</button>
+          <button id="downloadSelectedBtn" class="btn btn-sm" onclick="downloadSelected()">一键下载选中</button>
         </div>
       </div>
       <div class="path-preview">保存路径预览：<code id="pathPreview">/downloads/电视剧</code></div>
@@ -306,7 +306,7 @@
         showStatus('sniffStatus', '请求出错：' + e.message, false);
       } finally {
         btn.disabled = false;
-        btn.textContent = '🔍 嗅探磁力';
+        btn.textContent = '嗅探磁力';
       }
     }
 
@@ -352,7 +352,7 @@
       });
       const data = await res.json();
       if (res.ok) {
-        showStatus('dlStatus', `✅ 已推送 ${data.count} 个任务到 qBittorrent，保存目录：${data.savepaths.join(' , ')}`, true);
+        showStatus('dlStatus', `已推送 ${data.count} 个任务到 qBittorrent，保存目录：${data.savepaths.join(' , ')}`, true);
       } else {
         showStatus('dlStatus', data.detail || '推送失败', false);
       }
