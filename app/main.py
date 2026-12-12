@@ -30,8 +30,12 @@ BROWSER_HEADERS = {
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         "Chrome/124.0.0.0 Safari/537.36"
     ),
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
     "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Upgrade-Insecure-Requests": "1",
 }
 
 TRACKER_SOURCES = [
@@ -263,11 +267,9 @@ async def sniff(body: SniffRequest):
     if not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="请输入完整的 http/https 网址")
 
-    parsed = urlparse(url)
-    headers = {**BROWSER_HEADERS, "Referer": f"{parsed.scheme}://{parsed.netloc}/"}
     try:
         async with httpx.AsyncClient(timeout=20.0, follow_redirects=True, verify=False) as client:
-            resp = await client.get(url, headers=headers)
+            resp = await client.get(url, headers=BROWSER_HEADERS)
             resp.raise_for_status()
             resp.encoding = resp.apparent_encoding or "utf-8"
             html = resp.text
