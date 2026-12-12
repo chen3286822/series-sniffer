@@ -18,7 +18,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 CONFIG_FILE = DATA_DIR / "config.json"
 
 DEFAULT_CONFIG = {
-    "qb_url": os.getenv("DEFAULT_QB_URL", "http://qbittorrent:8085"),
+    "qb_url": os.getenv("DEFAULT_QB_URL", "http://127.0.0.1:8085"),
     "qb_user": "admin",
     "qb_pass": "",
     "save_path": os.getenv("DEFAULT_SAVE_PATH", "/downloads/电视剧"),
@@ -285,7 +285,7 @@ async def test_qb():
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"无法连接 qBittorrent：{e}")
+        raise HTTPException(status_code=502, detail=f"无法连接 qBittorrent：{type(e).__name__}: {e}")
 
 
 @app.post("/api/qb/add")

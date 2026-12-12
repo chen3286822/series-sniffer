@@ -2,9 +2,7 @@ services:
   qbittorrent:
     image: docker.1ms.run/linuxserver/qbittorrent:latest
     container_name: qbittorrent
-    dns:
-      - 223.5.5.5
-      - 114.114.114.114
+    network_mode: host
     environment:
       - PUID=0
       - PGID=0
@@ -13,10 +11,6 @@ services:
     volumes:
       - /volume1/docker/qbittorrent/config:/config
       - /volume1/video:/downloads
-    ports:
-      - "8085:8085"
-      - "6881:6881"
-      - "6881:6881/udp"
     restart: unless-stopped
 
   meiju-sniffer:
@@ -24,18 +18,14 @@ services:
       context: ./app
       network: host
     container_name: meiju-sniffer
-    dns:
-      - 223.5.5.5
-      - 114.114.114.114
+    network_mode: host
     environment:
       - TZ=Asia/Shanghai
       - DATA_DIR=/data
-      - DEFAULT_QB_URL=http://qbittorrent:8085
+      - DEFAULT_QB_URL=http://127.0.0.1:8085
       - DEFAULT_SAVE_PATH=/downloads/电视剧
     volumes:
       - /volume1/docker/meiju-sniffer/data:/data
-    ports:
-      - "8088:8088"
     depends_on:
       - qbittorrent
     restart: unless-stopped
