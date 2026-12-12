@@ -223,11 +223,19 @@ def parse_meijutt_page(html: str) -> dict:
 async def qb_login(client: httpx.AsyncClient, cfg: dict) -> None:
     if not cfg["qb_url"]:
         raise HTTPException(status_code=400, detail="请先配置 qBittorrent 地址")
+    qb_headers = {
+        "Referer": f"{cfg['qb_url']}/",
+        "Origin": cfg["qb_url"],
+    }
+    client.headers.update(qb_headers)
     resp = await client.post(
         f"{cfg['qb_url']}/api/v2/auth/login",
         data={"username": cfg["qb_user"], "password": cfg["qb_pass"]},
     )
-    if resp.status_code != 200 or resp.text.strip() != "Ok.":
+    ok = (resp.status_code == 200 and resp.text.strip() == "Ok.") or (
+        resp.status_code in (200, 204) and "SID" in client.cookies
+    )
+    if not ok:
         raise HTTPException(
             status_code=401,
             detail=f"qBittorrent 登录失败（状态 {resp.status_code}：{resp.text.strip()}），请检查用户名/密码",
