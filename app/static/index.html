@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>美剧磁力嗅探 · NAS 一键下载</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 14px 60px;
+    }
+    .container { max-width: 920px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .btn {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-secondary:hover { background: #475569; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input[type="text"], input[type="password"], input[type="url"] {
+      flex: 1;
+      min-width: 160px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: none;
+      word-break: break-all;
+    }
+    .status.ok { display: block; background: rgba(34, 197, 94, 0.15); color: #86efac; }
+    .status.err { display: block; background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .ep-list { display: flex; flex-direction: column; gap: 8px; }
+    .ep-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .ep-item input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+    .ep-name { flex: 1; font-size: 13.5px; word-break: break-all; }
+    .ep-badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .hidden { display: none; }
+    .qb-link { color: var(--accent); text-decoration: none; font-size: 13px; }
+    .qb-link:hover { text-decoration: underline; }
+    .path-preview { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    code { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎬 美剧磁力嗅探 · NAS 一键下载</h1>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <a id="qbWebLink" class="qb-link" href="#" target="_blank">打开 qBittorrent ↗</a>
+        <button class="btn btn-secondary btn-sm" onclick="toggleSettings()">⚙️ 下载器设置</button>
+      </div>
+    </header>
+
+    <div id="settingsCard" class="card hidden">
+      <h3 style="margin:0 0 12px; font-size:15px;">qBittorrent 连接设置</h3>
+      <div class="grid-2">
+        <div>
+          <label>qBittorrent 地址（容器内默认 http://qbittorrent:8085）</label>
+          <input id="cfgUrl" type="text" placeholder="http://qbittorrent:8085" />
+        </div>
+        <div>
+          <label>剧集根目录（默认 /downloads/电视剧，对应群晖 /volume1/video/电视剧）</label>
+          <input id="cfgPath" type="text" placeholder="/downloads/电视剧" />
+        </div>
+        <div>
+          <label>qBittorrent 用户名</label>
+          <input id="cfgUser" type="text" placeholder="admin" />
+        </div>
+        <div>
+          <label>qBittorrent 密码</label>
+          <input id="cfgPass" type="password" placeholder="首次启动请查看 qbittorrent 容器日志" />
+        </div>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="saveSettings()">保存设置</button>
+        <button class="btn btn-secondary btn-sm" onclick="testQb()">测试连接</button>
+        <button class="btn btn-secondary btn-sm" onclick="syncTrackers()">🚀 同步公共 Tracker 加速</button>
+      </div>
+      <div id="cfgStatus" class="status"></div>
+    </div>
+
+    <div class="card">
+      <div class="input-row">
+        <input id="targetUrl" type="url" placeholder="粘贴美剧详情页网址，例如：https://www.meijutt.org/mhkh/zhihuanwangdisanji/" />
+        <button id="sniffBtn" class="btn" onclick="doSniff()">🔍 嗅探磁力</button>
+      </div>
+      <div id="sniffStatus" class="status"></div>
+    </div>
+
+    <div id="resultCard" class="card hidden">
+      <div class="toolbar">
+        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:260px; flex-wrap:wrap;">
+          <input id="showName" type="text" placeholder="英文剧名（如 Rick And Morty）" style="padding:6px 10px; min-width:180px;" oninput="updatePreview()" />
+          <input id="seasonOverride" type="text" placeholder="季目录（如 S05，留空自动分季）" style="padding:6px 10px; max-width:180px;" oninput="updatePreview()" />
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="selectAll(true)">全选本页</button>
+          <button class="btn btn-secondary btn-sm" onclick="selectAll(false)">取消全选</button>
+          <button id="downloadSelectedBtn" class="btn btn-sm" onclick="downloadSelected()">⬇️ 一键下载选中</button>
+        </div>
+      </div>
+      <div class="path-preview">保存路径预览：<code id="pathPreview">/downloads/电视剧</code></div>
+
+      <div id="tabs" class="tabs"></div>
+      <div id="epList" class="ep-list"></div>
+      <div id="dlStatus" class="status"></div>
+    </div>
+  </div>
+
+  <script>
+    let sniffData = null;
+    let activeGroupIdx = 0;
+    let baseSavePath = '/downloads/电视剧';
+
+    function updatePreview() {
+      const show = document.getElementById('showName').value.trim();
+      const season = document.getElementById('seasonOverride').value.trim() || '{自动识别S0x}';
+      const parts = [baseSavePath.replace(/\/+$/, ''), show, season].filter(Boolean);
+      document.getElementById('pathPreview').textContent = parts.join('/');
+    }
+
+    async function loadConfig() {
+      const res = await fetch('/api/config');
+      const cfg = await res.json();
+      baseSavePath = cfg.save_path || '/downloads/电视剧';
+      document.getElementById('cfgUrl').value = cfg.qb_url || '';
+      document.getElementById('cfgUser').value = cfg.qb_user || '';
+      document.getElementById('cfgPass').value = cfg.qb_pass || '';
+      document.getElementById('cfgPath').value = baseSavePath;
+      document.getElementById('qbWebLink').href = `http://${location.hostname}:8085`;
+      updatePreview();
+      if (!cfg.has_pass) {
+        document.getElementById('settingsCard').classList.remove('hidden');
+      }
+    }
+
+    function toggleSettings() {
+      document.getElementById('settingsCard').classList.toggle('hidden');
+    }
+
+    function showStatus(id, msg, isOk) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = 'status ' + (isOk ? 'ok' : 'err');
+    }
+
+    async function saveSettings() {
+      baseSavePath = document.getElementById('cfgPath').value.trim() || '/downloads/电视剧';
+      const body = {
+        qb_url: document.getElementById('cfgUrl').value.trim(),
+        qb_user: document.getElementById('cfgUser').value.trim(),
+        qb_pass: document.getElementById('cfgPass').value,
+        save_path: baseSavePath,
+      };
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      updatePreview();
+      if (res.ok) showStatus('cfgStatus', '设置已保存！', true);
+      else showStatus('cfgStatus', '保存失败', false);
+    }
+
+    async function testQb() {
+      await saveSettings();
+      const res = await fetch('/api/qb/test', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) showStatus('cfgStatus', `连接成功！qBittorrent 版本：${data.version}`, true);
+      else showStatus('cfgStatus', data.detail || '连接失败', false);
+    }
+
+    async function syncTrackers() {
+      await saveSettings();
+      showStatus('cfgStatus', '正在拉取最新公共 Tracker 列表并写入 qBittorrent...', true);
+      const res = await fetch('/api/qb/sync-trackers', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) showStatus('cfgStatus', `已成功同步 ${data.count} 条加速 Tracker 到 qBittorrent！`, true);
+      else showStatus('cfgStatus', data.detail || '同步失败', false);
+    }
+
+    async function doSniff() {
+      const url = document.getElementById('targetUrl').value.trim();
+      if (!url) return showStatus('sniffStatus', '请先粘贴美剧详情页网址', false);
+      const btn = document.getElementById('sniffBtn');
+      btn.disabled = true;
+      btn.textContent = '嗅探中...';
+      document.getElementById('sniffStatus').className = 'status';
+
+      try {
+        const res = await fetch('/api/sniff', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus('sniffStatus', data.detail || '嗅探失败', false);
+          return;
+        }
+        sniffData = data;
+        const preferred = data.groups.findIndex(g => g.label.includes('中字') || g.label.includes('1080'));
+        activeGroupIdx = preferred >= 0 ? preferred : 0;
+        document.getElementById('showName').value = data.show_title || '';
+        document.getElementById('seasonOverride').value = data.season || '';
+        updatePreview();
+        document.getElementById('resultCard').classList.remove('hidden');
+        document.getElementById('dlStatus').className = 'status';
+        renderGroups();
+        showStatus('sniffStatus', `嗅探成功！共发现 ${data.groups.length} 个分组`, true);
+      } catch (e) {
+        showStatus('sniffStatus', '请求出错：' + e.message, false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 嗅探磁力';
+      }
+    }
+
+    function renderGroups() {
+      const tabsEl = document.getElementById('tabs');
+      tabsEl.innerHTML = '';
+      sniffData.groups.forEach((g, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'tab' + (idx === activeGroupIdx ? ' active' : '');
+        btn.textContent = `${g.label} (${g.items.length})`;
+        btn.onclick = () => { activeGroupIdx = idx; renderGroups(); };
+        tabsEl.appendChild(btn);
+      });
+
+      const listEl = document.getElementById('epList');
+      listEl.innerHTML = '';
+      const items = sniffData.groups[activeGroupIdx].items;
+      items.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'ep-item';
+        row.innerHTML = `
+          <input type="checkbox" class="ep-check" data-magnet="${encodeURIComponent(item.magnet)}" data-season="${item.season || ''}" checked />
+          ${item.episode ? `<span class="ep-badge">${item.episode}</span>` : ''}
+          <span class="ep-name"></span>
+          <button class="btn btn-sm" onclick="downloadOne('${encodeURIComponent(item.magnet)}','${item.season || ''}')">下载</button>
+        `;
+        row.querySelector('.ep-name').textContent = item.name;
+        listEl.appendChild(row);
+      });
+    }
+
+    function selectAll(checked) {
+      document.querySelectorAll('.ep-check').forEach(cb => cb.checked = checked);
+    }
+
+    async function pushItems(items) {
+      const showName = document.getElementById('showName').value.trim();
+      const seasonOverride = document.getElementById('seasonOverride').value.trim();
+      const res = await fetch('/api/qb/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items, show_name: showName, season_override: seasonOverride }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showStatus('dlStatus', `✅ 已推送 ${data.count} 个任务到 qBittorrent，保存目录：${data.savepaths.join(' , ')}`, true);
+      } else {
+        showStatus('dlStatus', data.detail || '推送失败', false);
+      }
+    }
+
+    async function downloadOne(encodedMagnet, season) {
+      await pushItems([{ magnet: decodeURIComponent(encodedMagnet), season }]);
+    }
+
+    async function downloadSelected() {
+      const items = Array.from(document.querySelectorAll('.ep-check:checked'))
+        .map(cb => ({ magnet: decodeURIComponent(cb.dataset.magnet), season: cb.dataset.season }));
+      if (!items.length) return showStatus('dlStatus', '请至少勾选一集', false);
+      await pushItems(items);
+    }
+
+    loadConfig();
+  </script>
+</body>
+</html>
