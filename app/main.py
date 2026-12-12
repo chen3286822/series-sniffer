@@ -271,7 +271,8 @@ async def sniff(body: SniffRequest):
         async with httpx.AsyncClient(timeout=20.0, follow_redirects=True, verify=False) as client:
             resp = await client.get(url, headers=BROWSER_HEADERS)
             resp.raise_for_status()
-            resp.encoding = resp.apparent_encoding or "utf-8"
+            if not resp.charset_encoding:
+                resp.encoding = "utf-8"
             html = resp.text
     except httpx.HTTPError as e:
         raise HTTPException(status_code=502, detail=f"抓取页面失败：{e}")
