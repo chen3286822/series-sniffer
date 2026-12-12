@@ -325,7 +325,17 @@ async def add_to_qb(body: DownloadRequest):
                         "category": "电视剧",
                     },
                 )
-                if resp.status_code != 200 or resp.text.strip() != "Ok.":
+                body_text = resp.text.strip()
+                add_ok = resp.status_code == 200 and body_text == "Ok."
+                if resp.status_code == 200 and not add_ok:
+                    try:
+                        j = resp.json()
+                        add_ok = j.get("failure_count", 1) == 0 and (
+                            j.get("success_count", 0) > 0 or j.get("pending_count", 0) > 0
+                        )
+                    except Exception:
+                        pass
+                if not add_ok:
                     raise HTTPException(status_code=500, detail=f"推送下载失败：{resp.text}")
             return {
                 "ok": True,
