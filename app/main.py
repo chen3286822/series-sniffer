@@ -232,9 +232,7 @@ async def qb_login(client: httpx.AsyncClient, cfg: dict) -> None:
         f"{cfg['qb_url']}/api/v2/auth/login",
         data={"username": cfg["qb_user"], "password": cfg["qb_pass"]},
     )
-    ok = (resp.status_code == 200 and resp.text.strip() == "Ok.") or (
-        resp.status_code in (200, 204) and "SID" in client.cookies
-    )
+    ok = (resp.status_code == 204) or (resp.status_code == 200 and resp.text.strip() == "Ok.")
     if not ok:
         raise HTTPException(
             status_code=401,
