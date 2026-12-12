@@ -2,6 +2,9 @@ services:
   qbittorrent:
     image: docker.1ms.run/linuxserver/qbittorrent:latest
     container_name: qbittorrent
+    dns:
+      - 223.5.5.5
+      - 114.114.114.114
     environment:
       - PUID=0
       - PGID=0
@@ -17,8 +20,13 @@ services:
     restart: unless-stopped
 
   meiju-sniffer:
-    build: ./app
+    build:
+      context: ./app
+      network: host
     container_name: meiju-sniffer
+    dns:
+      - 223.5.5.5
+      - 114.114.114.114
     environment:
       - TZ=Asia/Shanghai
       - DATA_DIR=/data
