@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>美剧磁力嗅探 · NAS 一键下载</title>
+  <title>Series Sniffer · NAS 剧集磁力嗅探下载</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -23,7 +23,7 @@
       line-height: 1.5;
       padding: 20px 14px 60px;
     }
-    .container { max-width: 920px; margin: 0 auto; }
+    .container { max-width: 960px; margin: 0 auto; }
     header {
       display: flex;
       justify-content: space-between;
@@ -115,6 +115,7 @@
       border-radius: 8px;
       padding: 10px 12px;
     }
+    .ep-item.is-existing { opacity: 0.78; border-color: rgba(34, 197, 94, 0.35); }
     .ep-item input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
     .ep-name { flex: 1; font-size: 13.5px; word-break: break-all; }
     .ep-badge {
@@ -126,19 +127,29 @@
       font-weight: 600;
       white-space: nowrap;
     }
+    .st-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .st-new { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+    .st-disk, .st-done { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .st-dl { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .hidden { display: none; }
     .qb-link { color: var(--accent); text-decoration: none; font-size: 13px; }
     .qb-link:hover { text-decoration: underline; }
-    .path-preview { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .path-preview { font-size: 12px; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     code { color: var(--accent); }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>美剧磁力嗅探 · NAS 一键下载</h1>
+      <h1>Series Sniffer · NAS 剧集磁力嗅探下载</h1>
       <div style="display:flex; gap:8px; align-items:center;">
         <a id="qbWebLink" class="qb-link" href="#" target="_blank">打开 qBittorrent ↗</a>
         <button class="btn btn-secondary btn-sm" onclick="toggleSettings()">下载器设置</button>
@@ -175,7 +186,7 @@
 
     <div class="card">
       <div class="input-row">
-        <input id="targetUrl" type="url" placeholder="粘贴美剧详情页网址，例如：https://www.meijutt.org/mhkh/zhihuanwangdisanji/" />
+        <input id="targetUrl" type="url" placeholder="粘贴剧集详情页网址，例如：https://www.meijutt.org/mhkh/zhihuanwangdisanji/" />
         <button id="sniffBtn" class="btn" onclick="doSniff()">嗅探磁力</button>
       </div>
       <div id="sniffStatus" class="status"></div>
@@ -184,16 +195,21 @@
     <div id="resultCard" class="card hidden">
       <div class="toolbar">
         <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:260px; flex-wrap:wrap;">
-          <input id="showName" type="text" placeholder="英文剧名（如 Rick And Morty）" style="padding:6px 10px; min-width:180px;" oninput="updatePreview()" />
-          <input id="seasonOverride" type="text" placeholder="季目录（如 S05，留空自动分季）" style="padding:6px 10px; max-width:180px;" oninput="updatePreview()" />
+          <input id="showName" type="text" placeholder="英文剧名（如 Rick And Morty）" style="padding:6px 10px; min-width:180px;" oninput="onPathInputChanged()" />
+          <input id="seasonOverride" type="text" placeholder="季目录（如 S05，留空自动分季）" style="padding:6px 10px; max-width:180px;" oninput="onPathInputChanged()" />
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-secondary btn-sm" onclick="selectAll(true)">全选本页</button>
-          <button class="btn btn-secondary btn-sm" onclick="selectAll(false)">取消全选</button>
+          <button class="btn btn-secondary btn-sm" onclick="recheckStatus()">重新查重</button>
+          <button class="btn btn-secondary btn-sm" onclick="selectNewOnly()">仅选未下载</button>
+          <button class="btn btn-secondary btn-sm" onclick="selectAll(true)">全选</button>
+          <button class="btn btn-secondary btn-sm" onclick="selectAll(false)">全不选</button>
           <button id="downloadSelectedBtn" class="btn btn-sm" onclick="downloadSelected()">一键下载选中</button>
         </div>
       </div>
-      <div class="path-preview">保存路径预览：<code id="pathPreview">/downloads/电视剧</code></div>
+      <div class="path-preview">
+        <span>保存路径预览：<code id="pathPreview">/downloads/电视剧</code></span>
+        <span id="dedupSummary"></span>
+      </div>
 
       <div id="tabs" class="tabs"></div>
       <div id="epList" class="ep-list"></div>
@@ -205,12 +221,20 @@
     let sniffData = null;
     let activeGroupIdx = 0;
     let baseSavePath = '/downloads/电视剧';
+    let recheckTimer = null;
 
     function updatePreview() {
       const show = document.getElementById('showName').value.trim();
       const season = document.getElementById('seasonOverride').value.trim() || '{自动识别S0x}';
       const parts = [baseSavePath.replace(/\/+$/, ''), show, season].filter(Boolean);
       document.getElementById('pathPreview').textContent = parts.join('/');
+    }
+
+    function onPathInputChanged() {
+      updatePreview();
+      if (!sniffData) return;
+      clearTimeout(recheckTimer);
+      recheckTimer = setTimeout(() => recheckStatus(), 450);
     }
 
     async function loadConfig() {
@@ -275,7 +299,7 @@
 
     async function doSniff() {
       const url = document.getElementById('targetUrl').value.trim();
-      if (!url) return showStatus('sniffStatus', '请先粘贴美剧详情页网址', false);
+      if (!url) return showStatus('sniffStatus', '请先粘贴剧集详情页网址', false);
       const btn = document.getElementById('sniffBtn');
       btn.disabled = true;
       btn.textContent = '嗅探中...';
@@ -310,6 +334,40 @@
       }
     }
 
+    async function recheckStatus() {
+      if (!sniffData) return;
+      const items = sniffData.groups[activeGroupIdx].items;
+      const showName = document.getElementById('showName').value.trim();
+      const seasonOverride = document.getElementById('seasonOverride').value.trim();
+      try {
+        const res = await fetch('/api/check-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            show_name: showName,
+            season_override: seasonOverride,
+            items: items.map(it => ({
+              magnet: it.magnet,
+              season: it.season || '',
+              episode: it.episode || '',
+              name: it.name || '',
+            })),
+          }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        data.statuses.forEach((st, idx) => Object.assign(items[idx], st));
+        renderGroups();
+      } catch (e) {}
+    }
+
+    function statusBadgeClass(status) {
+      if (status === 'exists_disk') return 'st-badge st-disk';
+      if (status === 'qb_done') return 'st-badge st-done';
+      if (status === 'qb_downloading') return 'st-badge st-dl';
+      return 'st-badge st-new';
+    }
+
     function renderGroups() {
       const tabsEl = document.getElementById('tabs');
       tabsEl.innerHTML = '';
@@ -324,49 +382,84 @@
       const listEl = document.getElementById('epList');
       listEl.innerHTML = '';
       const items = sniffData.groups[activeGroupIdx].items;
-      items.forEach((item) => {
+      let existCount = 0;
+
+      items.forEach((item, idx) => {
+        const isExisting = !!item.exists;
+        if (isExisting) existCount++;
         const row = document.createElement('div');
-        row.className = 'ep-item';
+        row.className = 'ep-item' + (isExisting ? ' is-existing' : '');
+        const titleAttr = item.disk_file ? ` title="硬盘已有：${item.disk_file.replace(/"/g, '&quot;')}"` : '';
         row.innerHTML = `
-          <input type="checkbox" class="ep-check" data-magnet="${encodeURIComponent(item.magnet)}" data-season="${item.season || ''}" checked />
+          <input type="checkbox" class="ep-check" data-idx="${idx}" ${isExisting ? '' : 'checked'} />
           ${item.episode ? `<span class="ep-badge">${item.episode}</span>` : ''}
+          <span class="${statusBadgeClass(item.status)}"${titleAttr}>${item.status_text || '未下载'}</span>
           <span class="ep-name"></span>
-          <button class="btn btn-sm" onclick="downloadOne('${encodeURIComponent(item.magnet)}','${item.season || ''}')">下载</button>
+          <button class="btn ${isExisting ? 'btn-secondary' : ''} btn-sm" onclick="downloadOne(${idx})">${isExisting ? '重下' : '下载'}</button>
         `;
         row.querySelector('.ep-name').textContent = item.name;
         listEl.appendChild(row);
       });
+
+      document.getElementById('dedupSummary').textContent =
+        `共 ${items.length} 集 · 已有/进行中 ${existCount} 集 · 待下载 ${items.length - existCount} 集`;
     }
 
     function selectAll(checked) {
       document.querySelectorAll('.ep-check').forEach(cb => cb.checked = checked);
     }
 
-    async function pushItems(items) {
+    function selectNewOnly() {
+      const items = sniffData.groups[activeGroupIdx].items;
+      document.querySelectorAll('.ep-check').forEach(cb => {
+        const idx = Number(cb.dataset.idx);
+        cb.checked = !items[idx].exists;
+      });
+    }
+
+    async function pushItems(items, skipExisting) {
       const showName = document.getElementById('showName').value.trim();
       const seasonOverride = document.getElementById('seasonOverride').value.trim();
       const res = await fetch('/api/qb/add', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items, show_name: showName, season_override: seasonOverride }),
+        body: JSON.stringify({
+          items: items.map(it => ({
+            magnet: it.magnet,
+            season: it.season || '',
+            episode: it.episode || '',
+            name: it.name || '',
+          })),
+          show_name: showName,
+          season_override: seasonOverride,
+          skip_existing: skipExisting,
+        }),
       });
       const data = await res.json();
       if (res.ok) {
-        showStatus('dlStatus', `已推送 ${data.count} 个任务到 qBittorrent，保存目录：${data.savepaths.join(' , ')}`, true);
+        if (data.count === 0) {
+          showStatus('dlStatus', data.message || '选中任务均已存在，已跳过', true);
+        } else {
+          const skipMsg = data.skipped ? `（已自动跳过 ${data.skipped} 个重复任务）` : '';
+          showStatus('dlStatus', `已推送 ${data.count} 个任务到 qBittorrent${skipMsg}，保存目录：${data.savepaths.join(' , ')}`, true);
+        }
+        setTimeout(() => recheckStatus(), 800);
       } else {
         showStatus('dlStatus', data.detail || '推送失败', false);
       }
     }
 
-    async function downloadOne(encodedMagnet, season) {
-      await pushItems([{ magnet: decodeURIComponent(encodedMagnet), season }]);
+    async function downloadOne(idx) {
+      const item = sniffData.groups[activeGroupIdx].items[idx];
+      await pushItems([item], false);
     }
 
     async function downloadSelected() {
-      const items = Array.from(document.querySelectorAll('.ep-check:checked'))
-        .map(cb => ({ magnet: decodeURIComponent(cb.dataset.magnet), season: cb.dataset.season }));
-      if (!items.length) return showStatus('dlStatus', '请至少勾选一集', false);
-      await pushItems(items);
+      const items = sniffData.groups[activeGroupIdx].items;
+      const selected = Array.from(document.querySelectorAll('.ep-check:checked'))
+        .map(cb => items[Number(cb.dataset.idx)]);
+      if (!selected.length) return showStatus('dlStatus', '请至少勾选一集', false);
+      await pushItems(selected, true);
     }
 
     loadConfig();

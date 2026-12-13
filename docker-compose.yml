@@ -13,11 +13,11 @@ services:
       - /volume1/video:/downloads
     restart: unless-stopped
 
-  meiju-sniffer:
+  series-sniffer:
     build:
       context: ./app
       network: host
-    container_name: meiju-sniffer
+    container_name: series-sniffer
     network_mode: host
     environment:
       - TZ=Asia/Shanghai
@@ -25,7 +25,8 @@ services:
       - DEFAULT_QB_URL=http://127.0.0.1:8085
       - DEFAULT_SAVE_PATH=/downloads/电视剧
     volumes:
-      - /volume1/docker/meiju-sniffer/data:/data
+      - /volume1/docker/series-sniffer/data:/data
+      - /volume1/video:/downloads:ro
     depends_on:
       - qbittorrent
     restart: unless-stopped
