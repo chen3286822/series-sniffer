@@ -3,605 +3,1052 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#090d16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Series Sniffer" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/static/icon.svg" />
-  <title>Series Sniffer · NAS 追剧与磁力下载</title>
+  <title>Series Sniffer · NAS 追剧中心</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #162032;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --bg: #090d16;
+      --bg-glow-1: rgba(56, 189, 248, 0.10);
+      --bg-glow-2: rgba(129, 140, 248, 0.08);
+      --surface: rgba(20, 28, 46, 0.78);
+      --surface-solid: #131c2e;
+      --surface-hover: #1a263f;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.25);
+      --text: #f8fafc;
+      --text-2: #cbd5e1;
+      --muted: #8b9bb4;
       --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --coral: #fb7185;
+      --radius: 16px;
+      --radius-sm: 10px;
     }
+
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% -10%, var(--bg-glow-1), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 90% 0%, var(--bg-glow-2), transparent 55%);
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.5;
-      padding: 16px 14px 72px;
+      min-height: 100vh;
+      padding-bottom: 84px;
     }
-    .container { max-width: 1080px; margin: 0 auto; }
-    header {
+
+    /* Sticky Glass Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 13, 22, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 18px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
-      gap: 12px;
+      justify-content: space-between;
+      gap: 14px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand img { width: 32px; height: 32px; border-radius: 8px; }
-    .brand h1 { font-size: 19px; margin: 0; letter-spacing: 0.2px; }
-    .brand span { font-size: 11px; background: rgba(56,189,248,0.16); color: var(--accent); padding: 2px 7px; border-radius: 999px; font-weight: 600; }
-    .top-links { display: flex; gap: 12px; align-items: center; font-size: 13px; }
-    .top-links a { color: var(--accent); text-decoration: none; }
-    .top-links a:hover { text-decoration: underline; }
-
-    .nav-bar {
+    .brand {
       display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
-    .nav-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 9px 16px;
-      border-radius: 10px;
+      align-items: center;
+      gap: 10px;
       cursor: pointer;
-      font-size: 14px;
+    }
+    .brand img { width: 32px; height: 32px; border-radius: 9px; box-shadow: 0 4px 14px rgba(56,189,248,0.28); }
+    .brand-title { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+    .brand-ver {
+      font-size: 11px;
       font-weight: 600;
-      white-space: nowrap;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56,189,248,0.14);
+      color: var(--accent);
+    }
+
+    /* Segmented Pill Nav */
+    .nav-pills {
+      display: flex;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .nav-pill {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.15s;
+      white-space: nowrap;
+      transition: all 0.18s ease;
     }
-    .nav-btn:hover { color: var(--text); border-color: #475569; }
-    .nav-btn.active {
-      background: var(--accent);
-      color: #082f49;
-      border-color: var(--accent);
+    .nav-pill svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .nav-pill:hover { color: var(--text); }
+    .nav-pill.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(129,140,248,0.22));
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(56,189,248,0.35);
     }
-    .nav-badge {
-      background: var(--danger);
+    .pill-dot {
+      background: var(--coral);
       color: #fff;
       font-size: 11px;
-      padding: 1px 6px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
       border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-weight: 700;
     }
 
-    .card {
-      background: var(--card);
+    .ext-links { display: flex; gap: 10px; align-items: center; }
+    .ext-chip {
+      font-size: 12.5px;
+      color: var(--text-2);
+      text-decoration: none;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.04);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
+      transition: all 0.15s;
     }
-    .card h3 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .btn {
-      background: var(--accent);
-      color: #082f49;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 15px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 13.5px;
-      transition: background 0.15s;
-      white-space: nowrap;
-    }
-    .btn:hover { background: var(--accent-hover); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-secondary { background: #334155; color: var(--text); }
-    .btn-secondary:hover { background: #475569; }
-    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
-    .btn-danger:hover { background: rgba(239, 68, 68, 0.32); }
-    .btn-sm { padding: 5px 11px; font-size: 12.5px; }
+    .ext-chip:hover { border-color: var(--accent); color: var(--accent); }
 
-    .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
-    input[type="text"], input[type="password"], input[type="url"], input[type="number"] {
-      flex: 1;
-      min-width: 160px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 14px;
-      outline: none;
-    }
-    input:focus { border-color: var(--accent); }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
-
-    .status {
-      margin-top: 10px;
-      font-size: 13px;
-      padding: 8px 12px;
-      border-radius: 8px;
-      display: none;
-      word-break: break-all;
-    }
-    .status.ok { display: block; background: rgba(34, 197, 94, 0.15); color: #86efac; }
-    .status.err { display: block; background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 22px 18px 40px; }
     .hidden { display: none !important; }
 
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .tab {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 6px 14px;
-      border-radius: 999px;
+    /* Buttons */
+    .btn {
+      background: linear-gradient(135deg, #38bdf8, #60a5fa);
+      color: #062134;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
       cursor: pointer;
-      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.12s, filter 0.15s;
     }
-    .tab.active {
-      background: var(--accent);
-      color: #082f49;
-      border-color: var(--accent);
-      font-weight: 600;
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
+    .btn-ghost:hover { background: rgba(255,255,255,0.11); border-color: var(--border-strong); }
+    .btn-coral {
+      background: linear-gradient(135deg, #fb7185, #f43f5e);
+      color: #fff;
+    }
+    .btn-danger-ghost {
+      background: rgba(251, 113, 133, 0.12);
+      color: #fda4af;
+      border: 1px solid rgba(251, 113, 133, 0.25);
+    }
+    .btn-danger-ghost:hover { background: rgba(251, 113, 133, 0.22); }
+    .btn-sm { padding: 6px 12px; font-size: 12.5px; border-radius: 8px; }
+    .btn-xs { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
 
-    .toolbar {
+    /* Glass Panels */
+    .panel {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+    .section-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .section-title { font-size: 17px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .section-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* Hero Search Bar */
+    .hero-search {
+      background: linear-gradient(145deg, rgba(30,41,59,0.72), rgba(15,23,42,0.9));
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+    }
+    .search-box {
+      display: flex;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
+      align-items: stretch;
     }
-    .ep-list { display: flex; flex-direction: column; gap: 8px; }
-    .ep-item {
+    .search-input-wrap {
+      flex: 1;
+      min-width: 240px;
+      position: relative;
       display: flex;
       align-items: center;
-      gap: 10px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
     }
-    .ep-item.is-existing { opacity: 0.78; border-color: rgba(34, 197, 94, 0.35); }
-    .ep-item input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
-    .ep-name { flex: 1; font-size: 13.5px; word-break: break-all; }
-    .ep-badge {
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .st-badge { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-    .st-new { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
-    .st-disk, .st-done { background: rgba(34, 197, 94, 0.16); color: #86efac; }
-    .st-dl { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .st-alert { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
-
-    .path-preview {
-      font-size: 12px;
+    .search-input-wrap svg {
+      position: absolute;
+      left: 14px;
+      width: 18px;
+      height: 18px;
       color: var(--muted);
-      margin-bottom: 10px;
+      pointer-events: none;
+    }
+    input[type="text"], input[type="password"], input[type="url"], input[type="number"], select {
+      background: rgba(9, 13, 22, 0.8);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .search-input-wrap input { padding-left: 42px; height: 46px; font-size: 15px; }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+    .site-select { width: auto; min-width: 130px; height: 46px; }
+    .quick-chips {
       display: flex;
-      justify-content: space-between;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
     }
-    code { color: var(--accent); }
+    .chip {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.15s;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip.active { background: rgba(56,189,248,0.18); border-color: var(--accent); color: #fff; font-weight: 600; }
 
-    /* Search result grid */
-    .search-grid {
+    /* Spotlight Banner for New Seasons */
+    .spotlight-banner {
+      background: linear-gradient(135deg, rgba(251, 113, 133, 0.14), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(251, 113, 133, 0.32);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 22px;
+    }
+    .spotlight-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
       gap: 12px;
       margin-top: 12px;
     }
-    .search-card {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      cursor: pointer;
-      transition: transform 0.15s, border-color 0.15s;
-      display: flex;
-      flex-direction: column;
-    }
-    .search-card:hover { transform: translateY(-2px); border-color: var(--accent); }
-    .search-card .poster-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 2 / 3;
-      background: #1e293b;
-      overflow: hidden;
-    }
-    .search-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .search-card .source-badge {
-      position: absolute;
-      top: 6px;
-      left: 6px;
-      background: rgba(56, 189, 248, 0.9);
-      color: #082f49;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-    .search-card .corner-badge {
-      position: absolute;
-      bottom: 6px;
-      right: 6px;
-      background: rgba(15, 23, 42, 0.85);
-      color: var(--accent);
-      font-size: 11px;
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-    .search-card .meta { padding: 8px 10px; }
-    .search-card .title { font-size: 13px; font-weight: 600; line-height: 1.3; margin-bottom: 3px; }
-    .search-card .sub { font-size: 11px; color: var(--muted); }
-
-    /* Library & Discover cards */
-    .media-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-      gap: 12px;
-    }
-    .media-card {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+    .spotlight-card {
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid rgba(251, 113, 133, 0.28);
+      border-radius: 13px;
       padding: 12px;
       display: flex;
       gap: 12px;
-      align-items: flex-start;
+      align-items: center;
     }
-    .media-card.has-new { border-color: rgba(239, 68, 68, 0.65); box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.2); }
-    .media-card.is-muted { opacity: 0.55; }
-    .media-poster {
-      width: 78px;
-      height: 116px;
+    .spotlight-card img {
+      width: 58px;
+      height: 86px;
       border-radius: 8px;
-      background: #0f172a;
       object-fit: cover;
       flex-shrink: 0;
+      background: #1e293b;
+    }
+    .spotlight-info { flex: 1; min-width: 0; }
+    .spotlight-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .spotlight-diff {
+      display: inline-block;
+      margin: 4px 0 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fda4af;
+      background: rgba(251, 113, 133, 0.18);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    /* Modern 2:3 Poster Wall Grid */
+    .poster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+      gap: 16px;
+    }
+    .poster-card {
+      position: relative;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: visible;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .poster-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.38);
+    }
+    .poster-card.is-muted { opacity: 0.52; }
+    .poster-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 13px 13px 0 0;
+      overflow: hidden;
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      cursor: pointer;
+    }
+    .poster-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+    .poster-card:hover .poster-media img { transform: scale(1.04); }
+    .poster-fallback {
+      width: 100%;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--muted);
-      font-size: 12px;
+      padding: 12px;
       text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
     }
-    .media-body { flex: 1; min-width: 0; }
-    .media-title { font-size: 15px; font-weight: 700; margin: 0 0 2px; word-break: break-word; }
-    .media-sub { font-size: 12px; color: var(--muted); margin-bottom: 6px; word-break: break-word; }
-    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
-    .tag {
+    .poster-grad {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(9,13,22,0.92) 0%, rgba(9,13,22,0.18) 42%, transparent 70%);
+      pointer-events: none;
+    }
+    .badge-tl {
+      position: absolute;
+      top: 8px;
+      left: 8px;
       font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 5px;
-      background: rgba(148, 163, 184, 0.14);
-      color: #cbd5e1;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      backdrop-filter: blur(8px);
+      z-index: 2;
     }
-    .tag-blue { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
-    .tag-green { background: rgba(34, 197, 94, 0.16); color: #86efac; }
-    .tag-red { background: rgba(239, 68, 68, 0.22); color: #fca5a5; font-weight: 700; }
-    .tag-amber { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .media-overview {
+    .b-coral { background: rgba(244, 63, 94, 0.92); color: #fff; }
+    .b-sky { background: rgba(56, 189, 248, 0.92); color: #052438; }
+    .b-green { background: rgba(16, 185, 129, 0.92); color: #022c22; }
+    .b-violet { background: rgba(139, 92, 246, 0.92); color: #fff; }
+    .b-dark { background: rgba(15, 23, 42, 0.82); color: var(--text-2); border: 1px solid rgba(255,255,255,0.12); }
+
+    .badge-bl {
+      position: absolute;
+      bottom: 10px;
+      left: 9px;
+      right: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 6px;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .season-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.78);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .rating-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--warn);
+      background: rgba(15, 23, 42, 0.82);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .watch-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255,255,255,0.15);
+      z-index: 3;
+    }
+    .watch-bar > div { height: 100%; background: var(--accent); }
+
+    /* Card More Menu (•••) */
+    .more-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 4;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .more-btn:hover { background: rgba(56, 189, 248, 0.85); color: #062134; }
+    .more-menu {
+      position: absolute;
+      top: 40px;
+      right: 8px;
+      z-index: 30;
+      min-width: 150px;
+      background: #172338;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 5px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+    .more-menu button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text-2);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: block;
+    }
+    .more-menu button:hover { background: rgba(56, 189, 248, 0.16); color: #fff; }
+
+    .poster-foot {
+      padding: 10px 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+    .poster-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .poster-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .poster-cta {
+      margin-top: 6px;
+      display: flex;
+      gap: 6px;
+    }
+    .poster-cta .btn { flex: 1; padding: 6px 8px; font-size: 12px; }
+
+    /* Discover Cards (richer horizontal cards) */
+    .discover-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+    }
+    .discover-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      transition: border-color 0.18s;
+    }
+    .discover-card:hover { border-color: rgba(56, 189, 248, 0.4); }
+    .discover-card img {
+      width: 92px;
+      height: 138px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #1e293b;
+    }
+    .discover-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .discover-reason {
+      font-size: 11.5px;
+      color: var(--ok);
+      background: rgba(52, 211, 153, 0.12);
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin: 5px 0;
+    }
+    .discover-desc {
       font-size: 12px;
       color: var(--muted);
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
-    .media-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    /* Episode Sniffing Drawer / Panel */
+    .sniff-panel {
+      background: linear-gradient(180deg, rgba(20, 30, 50, 0.94), rgba(13, 20, 34, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+    .path-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: rgba(9, 13, 22, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 12px 0;
+    }
+    .path-bar input { width: auto; flex: 1; min-width: 160px; padding: 8px 11px; font-size: 13.5px; }
+    .ep-list { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+    .ep-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(9, 13, 22, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: border-color 0.15s;
+    }
+    .ep-row:hover { border-color: var(--border-strong); }
+    .ep-row.is-existing { opacity: 0.72; border-color: rgba(52, 211, 153, 0.28); }
+    .ep-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+    .ep-code {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .ep-st { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+    .st-new { background: rgba(148,163,184,0.12); color: var(--text-2); }
+    .st-ok { background: rgba(52,211,153,0.16); color: var(--ok); }
+    .st-dl { background: rgba(251,191,36,0.18); color: var(--warn); }
+    .ep-title { flex: 1; font-size: 13px; color: var(--text-2); word-break: break-all; }
+
+    /* Settings Grid */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+    .inline-msg {
+      margin-top: 10px;
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      display: none;
+    }
+    .inline-msg.ok { display: block; background: rgba(52,211,153,0.14); color: #6ee7b7; }
+    .inline-msg.err { display: block; background: rgba(251,113,133,0.16); color: #fda4af; }
 
     /* Modal */
     .modal-mask {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.78);
+      background: rgba(4, 7, 15, 0.8);
+      backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 100;
+      z-index: 120;
     }
     .modal-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      max-width: 560px;
+      background: #131c2e;
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      max-width: 540px;
       width: 100%;
-      max-height: 85vh;
+      max-height: 84vh;
       overflow-y: auto;
-      padding: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     }
-    .bind-item {
+    .modal-box.detail-box { max-width: 740px; padding: 22px; }
+    .detail-hero { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+    .detail-poster {
+      width: 136px;
+      height: 204px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #1e293b;
+      flex-shrink: 0;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    }
+    .detail-meta { flex: 1; min-width: 240px; }
+    .detail-title { font-size: 20px; font-weight: 800; margin: 0 0 3px; }
+    .detail-sub { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .detail-overview { font-size: 13.5px; color: var(--text-2); line-height: 1.65; margin: 10px 0 0; }
+    .season-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+    .season-card {
+      background: rgba(9, 13, 22, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .season-card.is-new { border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.06); }
+    .season-card.has-local { border-color: rgba(52, 211, 153, 0.32); }
+    .season-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .local-files {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .local-files code { color: var(--text-2); font-size: 11.5px; word-break: break-all; }
+    .bind-row {
       display: flex;
       align-items: center;
-      gap: 10px;
-      background: #0f172a;
+      gap: 12px;
+      background: rgba(9,13,22,0.65);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      margin-top: 8px;
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-top: 9px;
     }
-    .bind-item img { width: 42px; height: 62px; border-radius: 5px; object-fit: cover; flex-shrink: 0; }
+    .bind-row img { width: 44px; height: 66px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+
+    /* Floating Toast */
+    .toast-wrap {
+      position: fixed;
+      right: 20px;
+      bottom: 22px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+    .toast {
+      background: #162238;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 11px 15px;
+      border-radius: 12px;
+      font-size: 13px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      animation: fadeUp 0.2s ease;
+    }
+    .toast.ok { border-color: rgba(52,211,153,0.5); }
+    .toast.err { border-color: rgba(251,113,133,0.55); color: #fecdd3; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .empty-state {
+      text-align: center;
+      padding: 46px 20px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner { padding: 10px 12px; }
+      .ext-links { display: none; }
+      .poster-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+      .discover-grid { grid-template-columns: 1fr; }
+      .settings-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="brand">
-        <img src="/static/icon.svg" alt="icon" />
-        <h1>Series Sniffer</h1>
-        <span>v2.0</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" onclick="switchPage('library')">
+        <img src="/static/icon.svg" alt="Series Sniffer" />
+        <span class="brand-title">Series Sniffer</span>
+        <span class="brand-ver">2.1</span>
       </div>
-      <div class="top-links">
-        <a id="plexLink" href="http://plex.nas" target="_blank">Plex ↗</a>
-        <a id="qbWebLink" href="http://qb.nas" target="_blank">qBittorrent ↗</a>
+
+      <nav class="nav-pills">
+        <button id="nav-library" class="nav-pill active" onclick="switchPage('library')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+          我的剧库
+          <span id="newSeasonBadge" class="pill-dot hidden">0</span>
+        </button>
+        <button id="nav-sniff" class="nav-pill" onclick="switchPage('sniff')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          搜剧下载
+        </button>
+        <button id="nav-discover" class="nav-pill" onclick="switchPage('discover')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          新剧雷达
+        </button>
+        <button id="nav-settings" class="nav-pill" onclick="switchPage('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          设置
+        </button>
+      </nav>
+
+      <div class="ext-links">
+        <a id="plexLink" class="ext-chip" href="http://plex.nas" target="_blank">Plex ↗</a>
+        <a id="qbWebLink" class="ext-chip" href="http://qb.nas" target="_blank">qBittorrent ↗</a>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <nav class="nav-bar">
-      <button id="nav-sniff" class="nav-btn active" onclick="switchPage('sniff')">磁力嗅探与搜索</button>
-      <button id="nav-library" class="nav-btn" onclick="switchPage('library')">
-        我的剧库 & 新季追踪
-        <span id="newSeasonBadge" class="nav-badge hidden">0</span>
-      </button>
-      <button id="nav-discover" class="nav-btn" onclick="switchPage('discover')">新剧推荐雷达</button>
-      <button id="nav-settings" class="nav-btn" onclick="switchPage('settings')">系统设置</button>
-    </nav>
-
-    <!-- ==================== PAGE 1: SNIFF & SEARCH ==================== -->
-    <section id="page-sniff">
-      <div class="card">
-        <div class="input-row">
-          <input id="smartInput" type="text" placeholder="输入剧名聚合搜索（美剧天堂 + 6V电影 + 电影港），或直接粘贴任意磁力站详情页网址" onkeydown="if(event.key==='Enter') handleSmartSubmit()" />
-          <select id="siteSelect" style="background:#0f172a; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:0 10px; font-size:13.5px; outline:none;">
-            <option value="all">全部站点聚合</option>
-            <option value="meijutt">仅美剧天堂</option>
-            <option value="hao6v">仅 6V电影</option>
-            <option value="dygang">仅电影港</option>
-          </select>
-          <button id="searchBtn" class="btn" onclick="handleSmartSubmit()">搜索 / 嗅探</button>
+  <main class="container">
+    <!-- ==================== TAB 1: MY LIBRARY (DEFAULT HOME) ==================== -->
+    <section id="page-library">
+      <!-- Spotlight banner: only shown when new seasons are detected -->
+      <div id="spotlightBanner" class="spotlight-banner hidden">
+        <div class="section-head" style="margin-bottom:4px;">
+          <div>
+            <h2 id="spotlightTitle" class="section-title" style="color:#fda4af;">发现新季可看</h2>
+            <div class="section-sub">以下剧集 TMDB 已有更新的季数，点「找资源」即可直接全站搜磁力补齐</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="syncLibrary(true)">推送提醒到手机</button>
         </div>
-        <div class="hint">并发聚合搜索 3 个中文站（美剧天堂 / 6V电影 / 电影港）；也支持直接粘贴美剧迷、电影天堂等任意详情页链接嗅探磁力。</div>
-        <div id="sniffStatus" class="status"></div>
+        <div id="spotlightGrid" class="spotlight-grid"></div>
+      </div>
 
-        <div id="searchResultsWrap" class="hidden" style="margin-top:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span id="searchSummary" style="font-size:13px; color:var(--muted);"></span>
-            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <div id="searchSourceTabs" class="tabs" style="margin-bottom:0;"></div>
-              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('searchResultsWrap').classList.add('hidden')">收起</button>
+      <div class="panel" style="padding:14px 18px;">
+        <div class="section-head" style="margin-bottom:0;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button id="syncLibBtn" class="btn btn-sm" onclick="syncLibrary(false)">同步 Plex 片库</button>
+            <div id="libFilters" style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="chip active" data-filter="all" onclick="setLibFilter('all', this)">全部</button>
+              <button class="chip" data-filter="new" onclick="setLibFilter('new', this)">缺新季</button>
+              <button class="chip" data-filter="returning" onclick="setLibFilter('returning', this)">连载中</button>
+              <button class="chip" data-filter="ended" onclick="setLibFilter('ended', this)">已完结</button>
+              <button class="chip" data-filter="muted" onclick="setLibFilter('muted', this)">已忽略</button>
             </div>
           </div>
-          <div id="searchGrid" class="search-grid"></div>
+          <input id="libSearchInput" type="text" placeholder="筛选剧名..." style="width:200px; padding:7px 11px; font-size:13px;" oninput="renderLibrary()" />
         </div>
+        <div id="libStatus" class="inline-msg"></div>
       </div>
 
-      <div id="resultCard" class="card hidden">
-        <div class="toolbar">
-          <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:260px; flex-wrap:wrap;">
-            <input id="showName" type="text" placeholder="英文剧名（如 Rick And Morty）" style="padding:6px 10px; min-width:180px;" oninput="onPathInputChanged()" />
-            <input id="seasonOverride" type="text" placeholder="季目录（如 S05，留空自动分季）" style="padding:6px 10px; max-width:180px;" oninput="onPathInputChanged()" />
+      <div id="libGrid" class="poster-grid"></div>
+      <div id="libEmpty" class="empty-state hidden">
+        <div style="font-size:16px; color:var(--text); font-weight:600; margin-bottom:6px;">这里还没有剧集</div>
+        <div style="font-size:13px; margin-bottom:14px;">先去「设置」填好 Plex Token 和 TMDB 密钥，再点上方「同步 Plex 片库」即可自动盘点你的所有美剧。</div>
+        <button class="btn btn-sm" onclick="switchPage('settings')">前往设置</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SEARCH & DOWNLOAD ==================== -->
+    <section id="page-sniff" class="hidden">
+      <div class="hero-search">
+        <div class="search-box">
+          <div class="search-input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="smartInput" type="text" placeholder="搜你想看的美剧（如：指环王、瑞克和莫蒂），或粘贴任意磁力页链接..." onkeydown="if(event.key==='Enter') handleSmartSubmit()" />
+          </div>
+          <select id="siteSelect" class="site-select">
+            <option value="all">全站聚合 (3站)</option>
+            <option value="meijutt">美剧天堂</option>
+            <option value="hao6v">6V电影</option>
+            <option value="dygang">电影港</option>
+          </select>
+          <button id="searchBtn" class="btn" style="height:46px; padding:0 22px;" onclick="handleSmartSubmit()">搜索 / 解析</button>
+        </div>
+        <div class="quick-chips">
+          <span>支持聚合：美剧天堂 · 6V电影 · 电影港（也支持贴入美剧迷 / 电影天堂详情页网址）</span>
+        </div>
+        <div id="sniffStatus" class="inline-msg"></div>
+      </div>
+
+      <!-- Sniffed Episodes Panel -->
+      <div id="resultCard" class="sniff-panel hidden">
+        <div class="section-head" style="margin-bottom:8px;">
+          <div>
+            <h2 id="sniffHeading" class="section-title">解析结果</h2>
+            <div class="section-sub">保存到：<code id="pathPreview" style="color:var(--accent);">/downloads/电视剧</code></div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-secondary btn-sm" onclick="recheckStatus()">重新查重</button>
-            <button class="btn btn-secondary btn-sm" onclick="selectNewOnly()">仅选未下载</button>
-            <button class="btn btn-secondary btn-sm" onclick="selectAll(true)">全选</button>
-            <button class="btn btn-secondary btn-sm" onclick="selectAll(false)">全不选</button>
-            <button id="downloadSelectedBtn" class="btn btn-sm" onclick="downloadSelected()">一键下载选中</button>
+            <button class="btn btn-ghost btn-sm" onclick="recheckStatus()">刷新查重</button>
+            <button class="btn btn-ghost btn-sm" onclick="selectNewOnly()">仅选未下</button>
+            <button class="btn btn-ghost btn-sm" onclick="selectAll(true)">全选</button>
+            <button id="downloadSelectedBtn" class="btn btn-sm" onclick="downloadSelected()">下载选中集数</button>
           </div>
         </div>
-        <div class="path-preview">
-          <span>保存路径预览：<code id="pathPreview">/downloads/电视剧</code></span>
-          <span id="dedupSummary"></span>
+
+        <div class="path-bar">
+          <div style="flex:1; min-width:180px;">
+            <label>英文剧名文件夹</label>
+            <input id="showName" type="text" placeholder="例如 Rick And Morty" oninput="onPathInputChanged()" />
+          </div>
+          <div style="width:170px;">
+            <label>季目录（留空自动分季）</label>
+            <input id="seasonOverride" type="text" placeholder="例如 S03" oninput="onPathInputChanged()" />
+          </div>
+          <div id="dedupSummary" style="font-size:12.5px; color:var(--muted); align-self:flex-end; padding-bottom:8px;"></div>
         </div>
 
-        <div id="tabs" class="tabs"></div>
+        <div id="tabs" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
         <div id="epList" class="ep-list"></div>
-        <div id="dlStatus" class="status"></div>
+        <div id="dlStatus" class="inline-msg"></div>
       </div>
-    </section>
 
-    <!-- ==================== PAGE 2: LIBRARY & NEW SEASON TRACKING ==================== -->
-    <section id="page-library" class="hidden">
-      <div class="card">
-        <div class="toolbar" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <button id="syncLibBtn" class="btn" onclick="syncLibrary(false)">同步 Plex / 硬盘片库 & 检查新季</button>
-            <button class="btn btn-secondary btn-sm" onclick="syncLibrary(true)">检查并发送新季推送</button>
+      <!-- Search Results Poster Grid -->
+      <div id="searchResultsWrap" class="hidden">
+        <div class="section-head">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h3 id="searchSummary" class="section-title" style="font-size:15px;">搜索结果</h3>
+            <div id="searchSourceTabs" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
           </div>
-          <div class="tabs" style="margin-bottom:0;">
-            <button class="tab active" data-filter="all" onclick="setLibFilter('all', this)">全部</button>
-            <button class="tab" data-filter="new" onclick="setLibFilter('new', this)">有新季更新</button>
-            <button class="tab" data-filter="returning" onclick="setLibFilter('returning', this)">连载中</button>
-          </div>
+          <button class="btn btn-ghost btn-xs" onclick="document.getElementById('searchResultsWrap').classList.add('hidden')">收起</button>
         </div>
-        <div id="libStatus" class="status"></div>
-      </div>
-
-      <div id="libGrid" class="media-grid"></div>
-      <div id="libEmpty" class="card hidden" style="text-align:center; color:var(--muted); padding:32px;">
-        暂无剧库记录。请先去「系统设置」填好 <b>Plex Token</b> 和 <b>TMDB API Key</b>，再点击上方「同步 Plex / 硬盘片库」即可自动盘点你的所有美剧！
+        <div id="searchGrid" class="poster-grid"></div>
       </div>
     </section>
 
-    <!-- ==================== PAGE 3: NEW SERIES RADAR ==================== -->
+    <!-- ==================== TAB 3: NEW SERIES RADAR ==================== -->
     <section id="page-discover" class="hidden">
-      <div class="card">
-        <div class="toolbar" style="margin-bottom:8px; padding-bottom:10px;">
+      <div class="panel">
+        <div class="section-head" style="margin-bottom:8px;">
           <div>
-            <strong style="font-size:15px;">个性化新美剧雷达</strong>
-            <div class="hint" style="margin-top:2px;">基于你 Plex/硬盘片库的题材与出品平台自动打分，过滤已看与已屏蔽剧集</div>
+            <h2 class="section-title">为你挑出的近期高分新美剧</h2>
+            <div class="section-sub">自动分析你 Plex 片库的题材和出品平台，过滤已看过和不想看的剧</div>
           </div>
-          <button id="discoverBtn" class="btn" onclick="loadDiscover()">刷新推荐雷达</button>
+          <button id="discoverBtn" class="btn btn-sm" onclick="loadDiscover()">刷新推荐</button>
         </div>
-        <div id="tasteWrap" class="tag-row" style="margin-bottom:0;"></div>
-        <div id="discoverStatus" class="status"></div>
+        <div id="tasteWrap" style="display:flex; gap:7px; flex-wrap:wrap;"></div>
+        <div id="discoverStatus" class="inline-msg"></div>
       </div>
 
-      <div id="watchlistSection" class="card hidden">
-        <h3>我的想看清单</h3>
-        <div id="watchlistGrid" class="media-grid"></div>
+      <div id="watchlistSection" class="panel hidden">
+        <div class="section-head">
+          <h3 class="section-title" style="font-size:15.5px;">我的想看清单</h3>
+        </div>
+        <div id="watchlistGrid" class="discover-grid"></div>
       </div>
 
-      <div id="discoverGrid" class="media-grid"></div>
+      <div id="discoverGrid" class="discover-grid"></div>
     </section>
 
-    <!-- ==================== PAGE 4: SETTINGS ==================== -->
+    <!-- ==================== TAB 4: SETTINGS ==================== -->
     <section id="page-settings" class="hidden">
-      <div class="card">
-        <h3>1. qBittorrent 下载器</h3>
-        <div class="grid-2">
-          <div>
-            <label>qBittorrent 地址（默认 http://127.0.0.1:8085）</label>
-            <input id="cfgUrl" type="text" placeholder="http://127.0.0.1:8085" />
+      <div class="settings-grid">
+        <div class="panel">
+          <div class="section-head">
+            <h3 class="section-title" style="font-size:15.5px;">qBittorrent 下载器</h3>
           </div>
-          <div>
-            <label>剧集根目录（默认 /downloads/电视剧）</label>
-            <input id="cfgPath" type="text" placeholder="/downloads/电视剧" />
+          <div class="form-grid">
+            <div>
+              <label>服务地址</label>
+              <input id="cfgUrl" type="text" placeholder="http://127.0.0.1:8085" />
+            </div>
+            <div>
+              <label>剧集保存根目录</label>
+              <input id="cfgPath" type="text" placeholder="/downloads/电视剧" />
+            </div>
+            <div>
+              <label>用户名</label>
+              <input id="cfgUser" type="text" placeholder="admin" />
+            </div>
+            <div>
+              <label>密码</label>
+              <input id="cfgPass" type="password" />
+            </div>
           </div>
-          <div>
-            <label>qBittorrent 用户名</label>
-            <input id="cfgUser" type="text" placeholder="admin" />
+          <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="saveSettings('qbCfgStatus')">保存设置</button>
+            <button class="btn btn-ghost btn-sm" onclick="testQb()">测试连接</button>
+            <button class="btn btn-ghost btn-sm" onclick="syncTrackers()">同步加速 Tracker</button>
           </div>
-          <div>
-            <label>qBittorrent 密码</label>
-            <input id="cfgPass" type="password" />
-          </div>
+          <div id="qbCfgStatus" class="inline-msg"></div>
         </div>
-        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-sm" onclick="saveSettings()">保存全部设置</button>
-          <button class="btn btn-secondary btn-sm" onclick="testQb()">测试 qBittorrent</button>
-          <button class="btn btn-secondary btn-sm" onclick="syncTrackers()">同步公共 Tracker 加速</button>
-        </div>
-        <div id="qbCfgStatus" class="status"></div>
-      </div>
 
-      <div class="card">
-        <h3>2. Plex 媒体库（精准同步已看剧集 & 官方 ID）</h3>
-        <div class="grid-2">
-          <div>
-            <label>Plex 内网地址（默认 http://127.0.0.1:32400）</label>
-            <input id="cfgPlexUrl" type="text" placeholder="http://127.0.0.1:32400" />
+        <div class="panel">
+          <div class="section-head">
+            <h3 class="section-title" style="font-size:15.5px;">Plex 媒体库</h3>
           </div>
-          <div>
-            <label>X-Plex-Token</label>
-            <input id="cfgPlexToken" type="password" placeholder="在 Plex 网页任意剧集 -> 获取信息 -> 查看 XML 地址栏中复制 X-Plex-Token" />
+          <div class="form-grid">
+            <div>
+              <label>Plex 内网地址</label>
+              <input id="cfgPlexUrl" type="text" placeholder="http://127.0.0.1:32400" />
+            </div>
+            <div>
+              <label>X-Plex-Token</label>
+              <input id="cfgPlexToken" type="password" placeholder="在 Plex 任意剧集 -> 获取信息 -> 查看 XML 复制" />
+            </div>
           </div>
+          <div style="margin-top:14px; display:flex; gap:8px;">
+            <button class="btn btn-sm" onclick="saveSettings('plexCfgStatus')">保存设置</button>
+            <button class="btn btn-ghost btn-sm" onclick="testPlex()">测试 Plex</button>
+          </div>
+          <div id="plexCfgStatus" class="inline-msg"></div>
         </div>
-        <div class="hint">获取方法：打开 http://plex.nas → 随便点开一部美剧 → 右下角三点「获取信息」→「查看 XML」→ 新页面地址栏最后 <code>X-Plex-Token=...</code> 那一串就是。</div>
-        <div style="margin-top:12px; display:flex; gap:8px;">
-          <button class="btn btn-sm" onclick="saveSettings()">保存全部设置</button>
-          <button class="btn btn-secondary btn-sm" onclick="testPlex()">测试 Plex 连接</button>
-        </div>
-        <div id="plexCfgStatus" class="status"></div>
-      </div>
 
-      <div class="card">
-        <h3>3. TMDB 元数据 & 资源站设置</h3>
-        <div class="grid-2">
-          <div>
-            <label>TMDB API Key（v3 密钥或 v4 Read Access Token 均可）</label>
-            <input id="cfgTmdbKey" type="password" placeholder="去 themoviedb.org 免费注册获取" />
+        <div class="panel">
+          <div class="section-head">
+            <h3 class="section-title" style="font-size:15.5px;">TMDB 与搜索源</h3>
           </div>
-          <div>
-            <label>美剧天堂域名（域名更换时可随时改这里）</label>
-            <input id="cfgMeijutt" type="text" placeholder="https://www.meijutt.org" />
+          <div class="form-grid">
+            <div>
+              <label>TMDB API Key / Token</label>
+              <input id="cfgTmdbKey" type="password" placeholder="themoviedb.org 免费获取" />
+            </div>
+            <div>
+              <label>自动巡检间隔（小时，0 关闭）</label>
+              <input id="cfgCheckHours" type="number" min="0" max="168" placeholder="12" />
+            </div>
+            <div>
+              <label>美剧天堂域名</label>
+              <input id="cfgMeijutt" type="text" placeholder="https://www.meijutt.org" />
+            </div>
+            <div>
+              <label>6V电影域名</label>
+              <input id="cfgHao6v" type="text" placeholder="https://www.hao6v.org" />
+            </div>
+            <div>
+              <label>电影港域名</label>
+              <input id="cfgDygang" type="text" placeholder="https://www.dygang.net" />
+            </div>
+            <div>
+              <label>本页域名（推送卡片跳转用）</label>
+              <input id="cfgAppUrl" type="text" placeholder="http://tv.nas" />
+            </div>
           </div>
-          <div>
-            <label>6V电影域名</label>
-            <input id="cfgHao6v" type="text" placeholder="https://www.hao6v.org" />
+          <div style="margin-top:14px; display:flex; gap:8px;">
+            <button class="btn btn-sm" onclick="saveSettings('tmdbCfgStatus')">保存设置</button>
+            <button class="btn btn-ghost btn-sm" onclick="testTmdb()">测试 TMDB</button>
           </div>
-          <div>
-            <label>电影港域名</label>
-            <input id="cfgDygang" type="text" placeholder="https://www.dygang.net" />
-          </div>
-          <div>
-            <label>后台自动巡检新季间隔（小时，0 为关闭）</label>
-            <input id="cfgCheckHours" type="number" min="0" max="168" placeholder="12" />
-          </div>
-          <div>
-            <label>本面板访问地址（用于推送通知点击跳转）</label>
-            <input id="cfgAppUrl" type="text" placeholder="http://tv.nas" />
-          </div>
+          <div id="tmdbCfgStatus" class="inline-msg"></div>
         </div>
-        <div style="margin-top:12px; display:flex; gap:8px;">
-          <button class="btn btn-sm" onclick="saveSettings()">保存全部设置</button>
-          <button class="btn btn-secondary btn-sm" onclick="testTmdb()">测试 TMDB 连接</button>
-        </div>
-        <div id="tmdbCfgStatus" class="status"></div>
-      </div>
 
-      <div class="card">
-        <h3>4. 消息推送通知（任选一种或多种，无需企微管理员权限）</h3>
-        <div class="grid-2">
-          <div>
-            <label>PushPlus Token（个人微信直接收消息，pushplus.plus 微信扫码获取）</label>
-            <input id="cfgPushplus" type="password" placeholder="留空则不启用" />
+        <div class="panel">
+          <div class="section-head">
+            <h3 class="section-title" style="font-size:15.5px;">新季手机推送</h3>
           </div>
-          <div>
-            <label>Bark 推送地址（iPhone 原生弹窗，点通知直达 http://tv.nas）</label>
-            <input id="cfgBark" type="text" placeholder="例如 https://api.day.app/你的Key" />
+          <div class="form-grid">
+            <div>
+              <label>iPhone Bark 推送地址（点通知直达 http://tv.nas）</label>
+              <input id="cfgBark" type="text" placeholder="https://api.day.app/你的Key" />
+            </div>
+            <div>
+              <label>PushPlus Token（个人微信服务号收消息）</label>
+              <input id="cfgPushplus" type="password" placeholder="pushplus.plus 微信扫码获取" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label>群机器人 Webhook（企微自建群 / 飞书）</label>
+              <input id="cfgWebhook" type="text" placeholder="留空则不启用" />
+            </div>
           </div>
-          <div style="grid-column: 1 / -1;">
-            <label>群机器人 Webhook（支持企微内部群机器人 / 飞书群机器人 / 通用 JSON）</label>
-            <input id="cfgWebhook" type="text" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..." />
+          <div style="margin-top:14px; display:flex; gap:8px;">
+            <button class="btn btn-sm" onclick="saveSettings('notifyCfgStatus')">保存设置</button>
+            <button class="btn btn-ghost btn-sm" onclick="testNotify()">发送测试通知</button>
           </div>
+          <div id="notifyCfgStatus" class="inline-msg"></div>
         </div>
-        <div style="margin-top:12px; display:flex; gap:8px;">
-          <button class="btn btn-sm" onclick="saveSettings()">保存全部设置</button>
-          <button class="btn btn-secondary btn-sm" onclick="testNotify()">发送测试通知</button>
-        </div>
-        <div id="notifyCfgStatus" class="status"></div>
       </div>
     </section>
+  </main>
+
+  <!-- Plex-style Floating Series Detail Modal -->
+  <div id="detailModal" class="modal-mask hidden" onclick="if(event.target===this) closeDetailModal()">
+    <div class="modal-box detail-box">
+      <div id="detailContent">加载中...</div>
+    </div>
   </div>
 
-  <!-- TMDB Manual Bind Modal -->
+  <!-- Manual Re-match TMDB Modal -->
   <div id="bindModal" class="modal-mask hidden" onclick="if(event.target===this) closeBindModal()">
     <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong id="bindModalTitle">手动绑定 TMDB 剧集</strong>
-        <button class="btn btn-secondary btn-sm" onclick="closeBindModal()">关闭</button>
+      <div class="section-head" style="margin-bottom:10px;">
+        <strong id="bindModalTitle" style="font-size:15.5px;">重新匹配正确剧集</strong>
+        <button class="btn btn-ghost btn-xs" onclick="closeBindModal()">关闭</button>
       </div>
-      <div class="input-row">
-        <input id="bindQuery" type="text" placeholder="输入官方中文名或英文名搜索 TMDB" onkeydown="if(event.key==='Enter') searchBindTmdb()" />
+      <div style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">如果系统把某部剧认错了或没匹配到，在这里搜一次并选对海报即可永久记住。</div>
+      <div style="display:flex; gap:8px;">
+        <input id="bindQuery" type="text" placeholder="输入官方中文名或英文名..." onkeydown="if(event.key==='Enter') searchBindTmdb()" />
         <button class="btn btn-sm" onclick="searchBindTmdb()">搜索</button>
       </div>
-      <div id="bindStatus" class="status"></div>
+      <div id="bindStatus" class="inline-msg"></div>
       <div id="bindList"></div>
     </div>
   </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
 
   <script>
     if ('serviceWorker' in navigator) {
@@ -616,19 +1063,38 @@
     let libFilter = 'all';
     let bindingSeriesKey = '';
     let discoverLoaded = false;
+    let lastSearchItems = [];
+    let activeSearchSource = '全部';
+    let lastDiscoverItems = [];
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.more-btn') && !e.target.closest('.more-menu')) {
+        document.querySelectorAll('.more-menu').forEach(m => m.classList.add('hidden'));
+      }
+    });
 
     function escHtml(s) {
       return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     }
 
-    function showStatus(id, msg, isOk) {
-      const el = document.getElementById(id);
+    function toast(msg, isOk = true) {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = 'toast ' + (isOk ? 'ok' : 'err');
       el.textContent = msg;
-      el.className = 'status ' + (isOk ? 'ok' : 'err');
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3600);
+    }
+
+    function showMsg(id, msg, isOk) {
+      const el = document.getElementById(id);
+      if (!el) return toast(msg, isOk);
+      el.textContent = msg;
+      el.className = 'inline-msg ' + (isOk ? 'ok' : 'err');
     }
 
     function switchPage(page) {
-      ['sniff', 'library', 'discover', 'settings'].forEach(p => {
+      ['library', 'sniff', 'discover', 'settings'].forEach(p => {
         document.getElementById('page-' + p).classList.toggle('hidden', p !== page);
         document.getElementById('nav-' + p).classList.toggle('active', p === page);
       });
@@ -636,9 +1102,23 @@
       if (page === 'discover' && !discoverLoaded) loadDiscover();
     }
 
+    function missingSeasonLabel(localMax, tmdbMax) {
+      if (!tmdbMax || tmdbMax <= localMax) return '';
+      const nextS = localMax + 1;
+      if (nextS === tmdbMax) return `缺第 ${tmdbMax} 季 (S${String(tmdbMax).padStart(2,'0')})`;
+      return `缺第 ${nextS}-${tmdbMax} 季`;
+    }
+
+    function sourceBadgeClass(src) {
+      if (src === '美剧天堂') return 'badge-tl b-sky';
+      if (src === '6V电影') return 'badge-tl b-green';
+      if (src === '电影港') return 'badge-tl b-violet';
+      return 'badge-tl b-dark';
+    }
+
     function updatePreview() {
       const show = document.getElementById('showName').value.trim();
-      const season = document.getElementById('seasonOverride').value.trim() || '{自动识别S0x}';
+      const season = document.getElementById('seasonOverride').value.trim() || '{自动分季}';
       const parts = [baseSavePath.replace(/\/+$/, ''), show, season].filter(Boolean);
       document.getElementById('pathPreview').textContent = parts.join('/');
     }
@@ -680,7 +1160,7 @@
       updatePreview();
     }
 
-    async function saveSettings(silentStatusId) {
+    async function saveSettings(statusId) {
       baseSavePath = document.getElementById('cfgPath').value.trim() || '/downloads/电视剧';
       const body = {
         qb_url: document.getElementById('cfgUrl').value.trim(),
@@ -705,64 +1185,65 @@
         body: JSON.stringify(body),
       });
       updatePreview();
-      const target = silentStatusId || 'qbCfgStatus';
-      if (res.ok) showStatus(target, '全部设置已保存！', true);
-      else showStatus(target, '保存失败', false);
+      if (res.ok) {
+        if (statusId) showMsg(statusId, '设置已保存', true);
+        toast('设置已保存');
+      } else {
+        if (statusId) showMsg(statusId, '保存失败', false);
+      }
     }
 
     async function testQb() {
       await saveSettings('qbCfgStatus');
       const res = await fetch('/api/qb/test', { method: 'POST' });
       const data = await res.json();
-      if (res.ok) showStatus('qbCfgStatus', `连接成功！qBittorrent 版本：${data.version}`, true);
-      else showStatus('qbCfgStatus', data.detail || '连接失败', false);
+      if (res.ok) showMsg('qbCfgStatus', `连接成功！qBittorrent 版本：${data.version}`, true);
+      else showMsg('qbCfgStatus', data.detail || '连接失败', false);
     }
 
     async function syncTrackers() {
       await saveSettings('qbCfgStatus');
-      showStatus('qbCfgStatus', '正在拉取最新公共 Tracker 列表并写入 qBittorrent...', true);
+      showMsg('qbCfgStatus', '正在同步公共 Tracker...', true);
       const res = await fetch('/api/qb/sync-trackers', { method: 'POST' });
       const data = await res.json();
-      if (res.ok) showStatus('qbCfgStatus', `已成功同步 ${data.count} 条加速 Tracker 到 qBittorrent！`, true);
-      else showStatus('qbCfgStatus', data.detail || '同步失败', false);
+      if (res.ok) showMsg('qbCfgStatus', `已成功同步 ${data.count} 条加速 Tracker！`, true);
+      else showMsg('qbCfgStatus', data.detail || '同步失败', false);
     }
 
     async function testPlex() {
       await saveSettings('plexCfgStatus');
-      showStatus('plexCfgStatus', '正在连接 Plex...', true);
+      showMsg('plexCfgStatus', '正在连接 Plex...', true);
       const res = await fetch('/api/plex/test', { method: 'POST' });
       const data = await res.json();
       if (res.ok) {
         const names = (data.tv_sections || []).map(s => s.title).join(' / ') || '无剧集库';
-        showStatus('plexCfgStatus', `Plex 连接成功！发现剧集资料库：${names}`, true);
-      } else {
-        showStatus('plexCfgStatus', data.detail || '连接失败', false);
-      }
+        showMsg('plexCfgStatus', `连接成功！剧集资料库：${names}`, true);
+      } else showMsg('plexCfgStatus', data.detail || '连接失败', false);
     }
 
     async function testTmdb() {
       await saveSettings('tmdbCfgStatus');
-      showStatus('tmdbCfgStatus', '正在测试 TMDB 连接...', true);
+      showMsg('tmdbCfgStatus', '正在测试 TMDB...', true);
       const res = await fetch('/api/tmdb/test', { method: 'POST' });
       const data = await res.json();
-      if (res.ok && data.ok) showStatus('tmdbCfgStatus', 'TMDB API 连接成功！', true);
-      else showStatus('tmdbCfgStatus', data.detail || '连接失败', false);
+      if (res.ok && data.ok) showMsg('tmdbCfgStatus', 'TMDB 连接成功！', true);
+      else showMsg('tmdbCfgStatus', data.detail || '连接失败', false);
     }
 
     async function testNotify() {
       await saveSettings('notifyCfgStatus');
-      showStatus('notifyCfgStatus', '正在发送测试通知...', true);
+      showMsg('notifyCfgStatus', '正在发送测试通知...', true);
       const res = await fetch('/api/notify/test', { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) return showStatus('notifyCfgStatus', data.detail || '发送失败', false);
+      if (!res.ok) return showMsg('notifyCfgStatus', data.detail || '发送失败', false);
       const summary = (data.results || []).map(r => `${r.channel}: ${r.ok ? '成功' : '失败(' + r.detail + ')'}`).join(' | ');
-      showStatus('notifyCfgStatus', summary, data.ok);
+      showMsg('notifyCfgStatus', summary, data.ok);
     }
 
-    // ---------- Sniffer & Site Search ----------
+    // ---------- Multi-site Search & Sniff ----------
     async function handleSmartSubmit() {
       const val = document.getElementById('smartInput').value.trim();
-      if (!val) return showStatus('sniffStatus', '请输入剧名或粘贴详情页网址', false);
+      if (!val) return toast('请输入剧名或粘贴链接', false);
       if (val.startsWith('http://') || val.startsWith('https://')) {
         await doSniffUrl(val);
       } else {
@@ -773,11 +1254,10 @@
     function jumpAndSearch(keyword) {
       switchPage('sniff');
       document.getElementById('smartInput').value = keyword;
+      document.getElementById('resultCard').classList.add('hidden');
       doSiteSearch(keyword);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-
-    let lastSearchItems = [];
-    let activeSearchSource = '全部';
 
     function renderSearchResults() {
       const grid = document.getElementById('searchGrid');
@@ -788,7 +1268,7 @@
         counts[s] = (counts[s] || 0) + 1;
       });
       tabs.innerHTML = Object.keys(counts).map(s => `
-        <button class="tab ${s === activeSearchSource ? 'active' : ''}" onclick="activeSearchSource='${escHtml(s)}'; renderSearchResults();">${escHtml(s)} (${counts[s]})</button>
+        <button class="chip ${s === activeSearchSource ? 'active' : ''}" onclick="activeSearchSource='${escHtml(s)}'; renderSearchResults();">${escHtml(s)} (${counts[s]})</button>
       `).join('');
 
       const list = activeSearchSource === '全部'
@@ -796,15 +1276,20 @@
         : lastSearchItems.filter(it => (it.source || '其他') === activeSearchSource);
 
       grid.innerHTML = list.map(it => `
-        <div class="search-card" onclick="doSniffUrl('${escHtml(it.url)}')">
-          <div class="poster-wrap">
-            ${it.poster ? `<img src="${escHtml(it.poster)}" loading="lazy" alt="" />` : ''}
-            ${it.source ? `<span class="source-badge">${escHtml(it.source)}</span>` : ''}
-            ${it.status ? `<span class="corner-badge">${escHtml(it.status)}</span>` : ''}
+        <div class="poster-card" onclick="doSniffUrl('${escHtml(it.url)}', '${escHtml(it.title)}')">
+          <div class="poster-media">
+            ${it.poster
+              ? `<img src="${escHtml(it.poster)}" loading="lazy" alt="" onerror="this.remove()" />`
+              : `<div class="poster-fallback">${escHtml(it.title)}</div>`}
+            <div class="poster-grad"></div>
+            ${it.source ? `<span class="${sourceBadgeClass(it.source)}">${escHtml(it.source)}</span>` : ''}
+            <div class="badge-bl">
+              ${it.status ? `<span class="season-pill">${escHtml(it.status)}</span>` : '<span></span>'}
+            </div>
           </div>
-          <div class="meta">
-            <div class="title">${escHtml(it.title)}</div>
-            <div class="sub">${escHtml(it.genre || '')}</div>
+          <div class="poster-foot">
+            <div class="poster-title" title="${escHtml(it.title)}">${escHtml(it.title)}</div>
+            <div class="poster-meta">${escHtml(it.genre || '点击查看磁力')}</div>
           </div>
         </div>
       `).join('');
@@ -814,8 +1299,8 @@
       const btn = document.getElementById('searchBtn');
       const site = document.getElementById('siteSelect').value || 'all';
       btn.disabled = true;
-      btn.textContent = '聚合搜索中...';
-      document.getElementById('sniffStatus').className = 'status';
+      btn.textContent = '搜索中...';
+      document.getElementById('sniffStatus').className = 'inline-msg';
       try {
         const res = await fetch('/api/search', {
           method: 'POST',
@@ -823,33 +1308,33 @@
           body: JSON.stringify({ keyword, site }),
         });
         const data = await res.json();
-        if (!res.ok) return showStatus('sniffStatus', data.detail || '搜索失败', false);
+        if (!res.ok) return showMsg('sniffStatus', data.detail || '搜索失败', false);
         const items = data.items || [];
         const wrap = document.getElementById('searchResultsWrap');
         if (!items.length) {
           wrap.classList.add('hidden');
-          const errNote = (data.errors && data.errors.length) ? `（部分站点异常：${data.errors.join('，')}）` : '';
-          return showStatus('sniffStatus', `没有搜到“${keyword}”${errNote}，可尝试换简短的中文剧名`, false);
+          const errNote = (data.errors && data.errors.length) ? `（部分超时：${data.errors.join('，')}）` : '';
+          return showMsg('sniffStatus', `没搜到“${keyword}”${errNote}，建议试试更简短的中文剧名`, false);
         }
         lastSearchItems = items;
         activeSearchSource = '全部';
-        const errNote = (data.errors && data.errors.length) ? `（部分超时：${data.errors.join('，')}）` : '';
-        document.getElementById('searchSummary').textContent = `共搜到 ${items.length} 个结果${errNote}，点击海报嗅探磁力：`;
+        const errNote = (data.errors && data.errors.length) ? ` · 部分超时: ${data.errors.join(' ')}` : '';
+        document.getElementById('searchSummary').textContent = `找到 ${items.length} 个资源${errNote}`;
         renderSearchResults();
         wrap.classList.remove('hidden');
       } catch (e) {
-        showStatus('sniffStatus', '搜索出错：' + e.message, false);
+        showMsg('sniffStatus', '搜索出错：' + e.message, false);
       } finally {
         btn.disabled = false;
-        btn.textContent = '搜索 / 嗅探';
+        btn.textContent = '搜索 / 解析';
       }
     }
 
-    async function doSniffUrl(url) {
+    async function doSniffUrl(url, displayHint = '') {
       const btn = document.getElementById('searchBtn');
       btn.disabled = true;
-      btn.textContent = '嗅探中...';
-      document.getElementById('sniffStatus').className = 'status';
+      btn.textContent = '解析磁力中...';
+      document.getElementById('sniffStatus').className = 'inline-msg';
       try {
         const res = await fetch('/api/sniff', {
           method: 'POST',
@@ -857,24 +1342,24 @@
           body: JSON.stringify({ url }),
         });
         const data = await res.json();
-        if (!res.ok) return showStatus('sniffStatus', data.detail || '嗅探失败', false);
+        if (!res.ok) return showMsg('sniffStatus', data.detail || '解析失败', false);
 
         sniffData = data;
         const preferred = data.groups.findIndex(g => g.label.includes('中字') || g.label.includes('1080'));
         activeGroupIdx = preferred >= 0 ? preferred : 0;
+        document.getElementById('sniffHeading').textContent = displayHint || data.show_title || '磁力解析结果';
         document.getElementById('showName').value = data.show_title || '';
         document.getElementById('seasonOverride').value = data.season || '';
         updatePreview();
         document.getElementById('resultCard').classList.remove('hidden');
-        document.getElementById('dlStatus').className = 'status';
+        document.getElementById('dlStatus').className = 'inline-msg';
         renderGroups();
-        showStatus('sniffStatus', `嗅探成功！共发现 ${data.groups.length} 个分组`, true);
         document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch (e) {
-        showStatus('sniffStatus', '请求出错：' + e.message, false);
+        showMsg('sniffStatus', '请求出错：' + e.message, false);
       } finally {
         btn.disabled = false;
-        btn.textContent = '搜索 / 嗅探';
+        btn.textContent = '搜索 / 解析';
       }
     }
 
@@ -905,21 +1390,21 @@
       } catch (e) {}
     }
 
-    function statusBadgeClass(status) {
-      if (status === 'exists_disk') return 'st-badge st-disk';
-      if (status === 'qb_done') return 'st-badge st-done';
-      if (status === 'qb_downloading') return 'st-badge st-dl';
-      return 'st-badge st-new';
-    }
-
     function renderGroups() {
       const tabsEl = document.getElementById('tabs');
       tabsEl.innerHTML = '';
       sniffData.groups.forEach((g, idx) => {
         const btn = document.createElement('button');
-        btn.className = 'tab' + (idx === activeGroupIdx ? ' active' : '');
+        btn.className = 'chip' + (idx === activeGroupIdx ? ' active' : '');
         btn.textContent = `${g.label} (${g.items.length})`;
-        btn.onclick = () => { activeGroupIdx = idx; renderGroups(); };
+        btn.onclick = () => {
+          activeGroupIdx = idx;
+          if (/^S\d{2}$/.test(g.id)) {
+            document.getElementById('seasonOverride').value = g.id;
+            updatePreview();
+          }
+          renderGroups();
+        };
         tabsEl.appendChild(btn);
       });
 
@@ -931,22 +1416,24 @@
       items.forEach((item, idx) => {
         const isExisting = !!item.exists;
         if (isExisting) existCount++;
+        const stCls = item.status === 'qb_downloading' ? 'ep-st st-dl' : (isExisting ? 'ep-st st-ok' : 'ep-st st-new');
+        const tip = item.disk_file ? ` title="硬盘已有：${escHtml(item.disk_file)}"` : '';
         const row = document.createElement('div');
-        row.className = 'ep-item' + (isExisting ? ' is-existing' : '');
-        const titleAttr = item.disk_file ? ` title="硬盘已有：${escHtml(item.disk_file)}"` : '';
+        row.className = 'ep-row' + (isExisting ? ' is-existing' : '');
         row.innerHTML = `
           <input type="checkbox" class="ep-check" data-idx="${idx}" ${isExisting ? '' : 'checked'} />
-          ${item.episode ? `<span class="ep-badge">${escHtml(item.episode)}</span>` : ''}
-          <span class="${statusBadgeClass(item.status)}"${titleAttr}>${escHtml(item.status_text || '未下载')}</span>
-          <span class="ep-name"></span>
-          <button class="btn ${isExisting ? 'btn-secondary' : ''} btn-sm" onclick="downloadOne(${idx})">${isExisting ? '重下' : '下载'}</button>
+          ${item.episode ? `<span class="ep-code">${escHtml(item.episode)}</span>` : ''}
+          <span class="${stCls}"${tip}>${escHtml(item.status_text || '待下载')}</span>
+          <span class="ep-title"></span>
+          <button class="btn ${isExisting ? 'btn-ghost' : ''} btn-xs" onclick="downloadOne(${idx})">${isExisting ? '重下' : '下载'}</button>
         `;
-        row.querySelector('.ep-name').textContent = item.name;
+        row.querySelector('.ep-title').textContent = item.name;
         listEl.appendChild(row);
       });
 
-      document.getElementById('dedupSummary').textContent =
-        `共 ${items.length} 集 · 已有/进行中 ${existCount} 集 · 待下载 ${items.length - existCount} 集`;
+      const pending = items.length - existCount;
+      document.getElementById('dedupSummary').textContent = `共 ${items.length} 项 · 已有 ${existCount} · 待下 ${pending}`;
+      document.getElementById('downloadSelectedBtn').textContent = pending > 0 ? `下载选中 (${pending})` : '下载选中集数';
     }
 
     function selectAll(checked) {
@@ -980,15 +1467,15 @@
       });
       const data = await res.json();
       if (res.ok) {
-        if (data.count === 0) {
-          showStatus('dlStatus', data.message || '选中任务均已存在，已跳过', true);
-        } else {
-          const skipMsg = data.skipped ? `（已自动跳过 ${data.skipped} 个重复任务）` : '';
-          showStatus('dlStatus', `已推送 ${data.count} 个任务到 qBittorrent${skipMsg}，保存目录：${data.savepaths.join(' , ')}`, true);
-        }
+        const msg = data.count === 0
+          ? (data.message || '选中集数均已存在，已自动跳过')
+          : `已推送 ${data.count} 个任务到 qBittorrent` + (data.skipped ? `（跳过 ${data.skipped} 个重复）` : '');
+        showMsg('dlStatus', msg + (data.savepaths?.length ? ` · 保存至 ${data.savepaths.join(' , ')}` : ''), true);
+        toast(msg, true);
         setTimeout(() => recheckStatus(), 800);
       } else {
-        showStatus('dlStatus', data.detail || '推送失败', false);
+        showMsg('dlStatus', data.detail || '推送失败', false);
+        toast(data.detail || '推送失败', false);
       }
     }
 
@@ -1000,29 +1487,58 @@
       const items = sniffData.groups[activeGroupIdx].items;
       const selected = Array.from(document.querySelectorAll('.ep-check:checked'))
         .map(cb => items[Number(cb.dataset.idx)]);
-      if (!selected.length) return showStatus('dlStatus', '请至少勾选一集', false);
+      if (!selected.length) return toast('请至少勾选一集', false);
       await pushItems(selected, true);
     }
 
-    // ---------- Library & New Season Tracking ----------
+    // ---------- My Library & New Season Spotlight ----------
     async function loadLibrary() {
       const res = await fetch('/api/library');
       const data = await res.json();
       libraryItems = data.items || [];
-      const newCount = libraryItems.filter(i => i.has_new_season && !i.muted).length;
+      const newShows = libraryItems.filter(i => i.has_new_season && !i.muted);
       const badge = document.getElementById('newSeasonBadge');
-      if (newCount > 0) {
-        badge.textContent = newCount;
+      if (newShows.length > 0) {
+        badge.textContent = newShows.length;
         badge.classList.remove('hidden');
       } else {
         badge.classList.add('hidden');
       }
+      renderSpotlight(newShows);
       renderLibrary();
+    }
+
+    function renderSpotlight(newShows) {
+      const banner = document.getElementById('spotlightBanner');
+      const grid = document.getElementById('spotlightGrid');
+      if (!newShows.length) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      document.getElementById('spotlightTitle').textContent = `发现 ${newShows.length} 部剧有新季可补`;
+      grid.innerHTML = newShows.map(it => {
+        const name = it.cn_title || it.title;
+        const diff = missingSeasonLabel(it.local_max_season, it.tmdb_latest_season);
+        return `
+          <div class="spotlight-card" style="cursor:pointer;" onclick="openDetailModal('${escHtml(it.series_key)}')">
+            ${it.poster_url ? `<img src="${escHtml(it.poster_url)}" alt="" />` : ''}
+            <div class="spotlight-info">
+              <div class="spotlight-title" title="${escHtml(name)}">${escHtml(name)}</div>
+              <div class="spotlight-diff">${escHtml(diff)}</div>
+              <div style="display:flex; gap:6px;" onclick="event.stopPropagation()">
+                <button class="btn btn-coral btn-xs" onclick="jumpAndSearch('${escHtml(name)}')">找新季资源</button>
+                <button class="btn btn-ghost btn-xs" onclick="toggleMute('${escHtml(it.series_key)}', true)">不再提醒</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function setLibFilter(f, btn) {
       libFilter = f;
-      document.querySelectorAll('#page-library .tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#libFilters .chip').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       renderLibrary();
     }
@@ -1030,67 +1546,98 @@
     async function syncLibrary(withNotify) {
       const btn = document.getElementById('syncLibBtn');
       btn.disabled = true;
-      btn.textContent = '正在同步并检查 TMDB...';
-      showStatus('libStatus', '正在扫描 Plex 剧库、本地目录并拉取 TMDB 最新季信息，请稍候...', true);
+      btn.textContent = '同步中...';
+      showMsg('libStatus', '正在从 Plex 与本地目录同步剧库，并向 TMDB 核对最新季...', true);
       try {
         const res = await fetch(`/api/library/sync?notify=${withNotify ? 'true' : 'false'}`, { method: 'POST' });
         const data = await res.json();
-        if (!res.ok) return showStatus('libStatus', data.detail || '同步失败', false);
-        let msg = `同步完成！共 ${data.total} 部剧（Plex ${data.plex_count} / 硬盘目录 ${data.disk_count}），TMDB 匹配 ${data.tmdb_matched} 部，发现 ${data.new_season_count} 部有新季更新`;
+        if (!res.ok) return showMsg('libStatus', data.detail || '同步失败', false);
+        let msg = `同步完成：共 ${data.total} 部剧，TMDB 匹配 ${data.tmdb_matched} 部，发现 ${data.new_season_count} 部有新季`;
         if (data.plex_error) msg += `（Plex 提示：${data.plex_error}）`;
-        showStatus('libStatus', msg, true);
+        showMsg('libStatus', msg, true);
+        toast(msg, true);
         await loadLibrary();
       } catch (e) {
-        showStatus('libStatus', '同步出错：' + e.message, false);
+        showMsg('libStatus', '同步出错：' + e.message, false);
       } finally {
         btn.disabled = false;
-        btn.textContent = '同步 Plex / 硬盘片库 & 检查新季';
+        btn.textContent = '同步 Plex 片库';
       }
+    }
+
+    function toggleCardMenu(evt, idx) {
+      evt.stopPropagation();
+      const target = document.getElementById('menu-' + idx);
+      const wasOpen = !target.classList.contains('hidden');
+      document.querySelectorAll('.more-menu').forEach(m => m.classList.add('hidden'));
+      if (!wasOpen) target.classList.remove('hidden');
     }
 
     function renderLibrary() {
       const grid = document.getElementById('libGrid');
       const empty = document.getElementById('libEmpty');
+      const kw = (document.getElementById('libSearchInput').value || '').trim().toLowerCase();
+
       const filtered = libraryItems.filter(it => {
-        if (libFilter === 'new') return it.has_new_season && !it.muted;
-        if (libFilter === 'returning') return it.status === 'Returning Series';
+        if (libFilter === 'new' && !(it.has_new_season && !it.muted)) return false;
+        if (libFilter === 'returning' && (it.status !== 'Returning Series' || it.muted)) return false;
+        if (libFilter === 'ended' && it.status !== 'Ended') return false;
+        if (libFilter === 'muted' && !it.muted) return false;
+        if (libFilter === 'all' && it.muted) return false;
+        if (kw) {
+          const hay = `${it.cn_title || ''} ${it.title || ''} ${it.original_title || ''}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
         return true;
       });
+
       if (!filtered.length) {
         grid.innerHTML = '';
         empty.classList.remove('hidden');
         return;
       }
       empty.classList.add('hidden');
-      grid.innerHTML = filtered.map(it => {
-        const displayTitle = it.cn_title || it.title;
-        const subTitle = it.cn_title && it.title !== it.cn_title ? it.title : (it.original_title || '');
-        const localStr = it.local_max_season ? `本地至 S${String(it.local_max_season).padStart(2, '0')}` : '本地季未知';
-        const tmdbStr = it.tmdb_latest_season ? `TMDB 至 S${String(it.tmdb_latest_season).padStart(2, '0')}` : '未匹配 TMDB';
-        const statusZh = it.status === 'Returning Series' ? '连载中' : (it.status === 'Ended' ? '已完结' : (it.status || ''));
-        const watchStr = it.plex_leaf_count ? `Plex 已看 ${it.plex_viewed_count}/${it.plex_leaf_count} 集` : '';
-        const searchKw = it.cn_title || it.title;
+
+      grid.innerHTML = filtered.map((it, idx) => {
+        const name = it.cn_title || it.title;
+        const sub = it.cn_title && it.title !== it.cn_title ? it.title : (it.status === 'Returning Series' ? '连载中' : (it.status === 'Ended' ? '已完结' : ''));
+        const diff = !it.muted && it.has_new_season ? missingSeasonLabel(it.local_max_season, it.tmdb_latest_season) : '';
+        const pct = it.plex_leaf_count > 0 ? Math.min(100, Math.round((it.plex_viewed_count / it.plex_leaf_count) * 100)) : 0;
+        const seasonText = it.local_max_season
+          ? `本地 S${String(it.local_max_season).padStart(2,'0')}` + (it.tmdb_latest_season ? ` / 共 ${it.tmdb_latest_season} 季` : '')
+          : (it.tmdb_latest_season ? `共 ${it.tmdb_latest_season} 季` : '待匹配');
+
+        let topBadge = '';
+        if (diff) topBadge = `<span class="badge-tl b-coral">${escHtml(diff)}</span>`;
+        else if (it.muted) topBadge = `<span class="badge-tl b-dark">已忽略提醒</span>`;
+        else if (it.status === 'Returning Series') topBadge = `<span class="badge-tl b-green">连载中</span>`;
+        else if (it.status === 'Ended') topBadge = `<span class="badge-tl b-dark">已完结</span>`;
+
         return `
-          <div class="media-card ${it.has_new_season && !it.muted ? 'has-new' : ''} ${it.muted ? 'is-muted' : ''}">
-            ${it.poster_url
-              ? `<img class="media-poster" src="${escHtml(it.poster_url)}" loading="lazy" alt="" />`
-              : `<div class="media-poster">无海报</div>`}
-            <div class="media-body">
-              <div class="media-title">${escHtml(displayTitle)}</div>
-              <div class="media-sub">${escHtml(subTitle)}</div>
-              <div class="tag-row">
-                ${it.has_new_season && !it.muted ? `<span class="tag tag-red">新季上线！</span>` : ''}
-                <span class="tag tag-blue">${localStr}</span>
-                <span class="tag ${it.tmdb_latest_season ? 'tag-green' : ''}">${tmdbStr}</span>
-                ${statusZh ? `<span class="tag">${escHtml(statusZh)}</span>` : ''}
-                ${watchStr ? `<span class="tag tag-amber">${watchStr}</span>` : ''}
-                ${it.next_air_date ? `<span class="tag">下集 ${escHtml(it.next_air_date)}</span>` : ''}
+          <div class="poster-card ${it.muted ? 'is-muted' : ''}">
+            <button class="more-btn" title="更多操作" onclick="toggleCardMenu(event, ${idx})">...</button>
+            <div id="menu-${idx}" class="more-menu hidden">
+              <button onclick="jumpAndSearch('${escHtml(name)}')">搜索中字资源</button>
+              <button onclick="openBindModal('${escHtml(it.series_key)}','${escHtml(name)}')">认错剧了？重新匹配</button>
+              <button onclick="toggleMute('${escHtml(it.series_key)}', ${!it.muted})">${it.muted ? '恢复新季提醒' : '不再提醒新季'}</button>
+            </div>
+
+            <div class="poster-media" onclick="openDetailModal('${escHtml(it.series_key)}')">
+              ${it.poster_url
+                ? `<img src="${escHtml(it.poster_url)}" loading="lazy" alt="" />`
+                : `<div class="poster-fallback">${escHtml(name)}</div>`}
+              <div class="poster-grad"></div>
+              ${topBadge}
+              <div class="badge-bl">
+                <span class="season-pill">${escHtml(seasonText)}</span>
+                ${it.vote_average ? `<span class="rating-pill">${it.vote_average}</span>` : ''}
               </div>
-              <div class="media-actions">
-                <button class="btn btn-sm" onclick="jumpAndSearch('${escHtml(searchKw)}')">搜磁力</button>
-                <button class="btn btn-secondary btn-sm" onclick="openBindModal('${escHtml(it.series_key)}','${escHtml(displayTitle)}')">绑定 TMDB</button>
-                <button class="btn btn-secondary btn-sm" onclick="toggleMute('${escHtml(it.series_key)}', ${!it.muted})">${it.muted ? '恢复提醒' : '静音'}</button>
-              </div>
+              ${it.plex_leaf_count > 0 ? `<div class="watch-bar" title="Plex 已看 ${it.plex_viewed_count}/${it.plex_leaf_count} 集"><div style="width:${pct}%"></div></div>` : ''}
+            </div>
+
+            <div class="poster-foot" style="cursor:pointer;" onclick="openDetailModal('${escHtml(it.series_key)}')">
+              <div class="poster-title" title="${escHtml(name)}">${escHtml(name)}</div>
+              <div class="poster-meta" title="${escHtml(sub)}">${escHtml(sub || (it.next_air_date ? '下集 ' + it.next_air_date : '点击查看详情'))}</div>
             </div>
           </div>
         `;
@@ -1103,15 +1650,119 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ series_key: seriesKey, muted }),
       });
+      toast(muted ? '已设为不再提醒（可在「已忽略」中恢复）' : '已恢复新季提醒');
       loadLibrary();
     }
 
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    async function openDetailModal(seriesKey) {
+      const modal = document.getElementById('detailModal');
+      const box = document.getElementById('detailContent');
+      modal.classList.remove('hidden');
+      box.innerHTML = '<div style="padding:36px; text-align:center; color:var(--muted);">正在加载剧集详情与本地文件列表...</div>';
+      try {
+        const res = await fetch(`/api/library/detail?series_key=${encodeURIComponent(seriesKey)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          box.innerHTML = `<div style="padding:20px; color:#fda4af;">加载失败：${escHtml(data.detail || '')}</div>`;
+          return;
+        }
+        const it = data.item;
+        const name = it.cn_title || it.title;
+        const sub = it.cn_title && it.title !== it.cn_title ? it.title : (it.original_title || '');
+        const statusZh = it.status === 'Returning Series' ? '连载中' : (it.status === 'Ended' ? '已完结' : (it.status || ''));
+        const diff = !it.muted && it.has_new_season ? missingSeasonLabel(it.local_max_season, it.tmdb_latest_season) : '';
+
+        let seasonsHtml = '';
+        if (data.tmdb_seasons && data.tmdb_seasons.length) {
+          seasonsHtml = data.tmdb_seasons.slice().reverse().map((s, sIdx) => {
+            const files = s.local_files || [];
+            const cls = s.is_new ? 'season-card is-new' : (s.has_local ? 'season-card has-local' : 'season-card');
+            const badge = s.is_new
+              ? `<span class="ep-st" style="background:rgba(244,63,94,0.22); color:#fda4af;">新季 · 未下载</span>`
+              : (s.has_local
+                ? `<span class="ep-st st-ok">本地已有${files.length ? ' (' + files.length + ' 集)' : ''}</span>`
+                : `<span class="ep-st st-new">未下载</span>`);
+            const filesBlock = files.length
+              ? `<details style="margin-top:6px;"><summary style="cursor:pointer; font-size:12px; color:var(--accent);">展开查看本地 ${files.length} 个视频文件</summary><div class="local-files">${files.map(f => `<code>${escHtml(f)}</code>`).join('')}</div></details>`
+              : '';
+            return `
+              <div class="${cls}">
+                <div class="season-head">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="ep-code">${escHtml(s.code)}</span>
+                    <strong style="font-size:14px;">${escHtml(s.name)}</strong>
+                    ${badge}
+                    <span style="font-size:12px; color:var(--muted);">${s.air_date ? s.air_date + ' 首播 · ' : ''}共 ${s.episode_count} 集</span>
+                  </div>
+                  <button class="btn ${s.is_new ? 'btn-coral' : 'btn-ghost'} btn-xs" onclick="closeDetailModal(); jumpAndSearch('${escHtml(name)}')">搜本季磁力</button>
+                </div>
+                ${s.overview ? `<div style="font-size:12px; color:var(--muted); margin-top:6px;">${escHtml(s.overview)}</div>` : ''}
+                ${filesBlock}
+              </div>
+            `;
+          }).join('');
+        } else if (data.local_episodes && Object.keys(data.local_episodes).length) {
+          seasonsHtml = Object.entries(data.local_episodes).sort().reverse().map(([sc, files]) => `
+            <div class="season-card has-local">
+              <div class="season-head">
+                <div><span class="ep-code">${escHtml(sc)}</span> <strong style="margin-left:6px; font-size:13.5px;">本地已有 ${files.length} 个文件</strong></div>
+              </div>
+              <div class="local-files">${files.map(f => `<code>${escHtml(f)}</code>`).join('')}</div>
+            </div>
+          `).join('');
+        } else {
+          seasonsHtml = '<div style="font-size:13px; color:var(--muted); padding:10px 0;">暂未匹配到 TMDB 分季信息，可点击下方「重新匹配」手动绑定。</div>';
+        }
+
+        box.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <span style="font-size:12.5px; color:var(--muted);">${data.local_dir ? '本地目录：' + escHtml(data.local_dir) : '来源：Plex 媒体库'}</span>
+            <button class="btn btn-ghost btn-xs" onclick="closeDetailModal()">关闭</button>
+          </div>
+
+          <div class="detail-hero">
+            ${it.poster_url ? `<img class="detail-poster" src="${escHtml(it.poster_url)}" alt="" />` : ''}
+            <div class="detail-meta">
+              <h2 class="detail-title">${escHtml(name)}</h2>
+              <div class="detail-sub">${escHtml(sub)}</div>
+              <div class="detail-tags">
+                ${it.vote_average ? `<span class="rating-pill" style="font-size:12px; padding:3px 8px;">TMDB ${it.vote_average} 分</span>` : ''}
+                ${diff ? `<span class="ep-st" style="background:rgba(244,63,94,0.22); color:#fda4af;">${escHtml(diff)}</span>` : ''}
+                ${statusZh ? `<span class="chip">${escHtml(statusZh)}</span>` : ''}
+                ${it.plex_leaf_count ? `<span class="chip active">Plex 已看 ${it.plex_viewed_count}/${it.plex_leaf_count} 集</span>` : ''}
+                ${(it.genres || []).map(g => `<span class="chip">${escHtml(g)}</span>`).join('')}
+                ${(it.networks || []).map(n => `<span class="chip" style="border-color:rgba(52,211,153,0.4); color:#6ee7b7;">${escHtml(n)}</span>`).join('')}
+              </div>
+              <div class="detail-overview">${escHtml(it.overview || '暂无剧集简介')}</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
+                <button class="btn btn-sm" onclick="closeDetailModal(); jumpAndSearch('${escHtml(name)}')">全站搜磁力</button>
+                <button class="btn btn-ghost btn-sm" onclick="closeDetailModal(); openBindModal('${escHtml(it.series_key)}','${escHtml(name)}')">认错剧了？重新匹配</button>
+                <button class="btn btn-ghost btn-sm" onclick="toggleMute('${escHtml(it.series_key)}', ${!it.muted}); closeDetailModal();">${it.muted ? '恢复新季提醒' : '不再提醒新季'}</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:20px;">
+            <strong style="font-size:14.5px;">分季详情 & 本地剧集</strong>
+            <div class="season-list">${seasonsHtml}</div>
+          </div>
+        `;
+      } catch (e) {
+        box.innerHTML = `<div style="padding:20px; color:#fda4af;">加载出错：${escHtml(e.message)}</div>`;
+      }
+    }
+
     function openBindModal(seriesKey, title) {
+      document.querySelectorAll('.more-menu').forEach(m => m.classList.add('hidden'));
       bindingSeriesKey = seriesKey;
-      document.getElementById('bindModalTitle').textContent = `为「${title}」绑定 TMDB`;
+      document.getElementById('bindModalTitle').textContent = `重新匹配「${title}」`;
       document.getElementById('bindQuery').value = title;
       document.getElementById('bindList').innerHTML = '';
-      document.getElementById('bindStatus').className = 'status';
+      document.getElementById('bindStatus').className = 'inline-msg';
       document.getElementById('bindModal').classList.remove('hidden');
       searchBindTmdb();
     }
@@ -1123,34 +1774,34 @@
     async function searchBindTmdb() {
       const kw = document.getElementById('bindQuery').value.trim();
       if (!kw) return;
-      showStatus('bindStatus', '正在搜索 TMDB...', true);
+      showMsg('bindStatus', '正在搜索 TMDB...', true);
       const res = await fetch('/api/library/tmdb-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ keyword: kw }),
       });
       const data = await res.json();
-      if (!res.ok) return showStatus('bindStatus', data.detail || '搜索失败', false);
-      document.getElementById('bindStatus').className = 'status';
+      if (!res.ok) return showMsg('bindStatus', data.detail || '搜索失败', false);
+      document.getElementById('bindStatus').className = 'inline-msg';
       const list = document.getElementById('bindList');
       if (!data.items.length) {
-        list.innerHTML = '<div class="hint">没有找到匹配的 TMDB 剧集</div>';
+        list.innerHTML = '<div style="font-size:13px; color:var(--muted); margin-top:10px;">没有找到匹配剧集，换个关键词试试</div>';
         return;
       }
       list.innerHTML = data.items.map(r => `
-        <div class="bind-item">
+        <div class="bind-row">
           ${r.poster_url ? `<img src="${escHtml(r.poster_url)}" alt="" />` : ''}
           <div style="flex:1; min-width:0;">
-            <div style="font-size:14px; font-weight:600;">${escHtml(r.cn_title)} <span style="color:var(--muted); font-weight:400;">(${escHtml(r.original_title)})</span></div>
-            <div style="font-size:12px; color:var(--muted);">首播：${escHtml(r.first_air_date || '-')} · 评分 ${r.vote_average} · ID ${r.tmdb_id}</div>
+            <div style="font-size:14px; font-weight:600;">${escHtml(r.cn_title)}</div>
+            <div style="font-size:12px; color:var(--muted);">${escHtml(r.original_title)} · ${escHtml(r.first_air_date || '-')} · ${r.vote_average}分</div>
           </div>
-          <button class="btn btn-sm" onclick="confirmBindTmdb(${r.tmdb_id})">选择</button>
+          <button class="btn btn-sm" onclick="confirmBindTmdb(${r.tmdb_id})">选这部</button>
         </div>
       `).join('');
     }
 
     async function confirmBindTmdb(tmdbId) {
-      showStatus('bindStatus', '正在绑定并拉取季数...', true);
+      showMsg('bindStatus', '正在绑定并更新季数...', true);
       const res = await fetch('/api/library/bind-tmdb', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1158,10 +1809,11 @@
       });
       if (res.ok) {
         closeBindModal();
+        toast('已重新匹配并更新季数');
         await loadLibrary();
       } else {
         const d = await res.json();
-        showStatus('bindStatus', d.detail || '绑定失败', false);
+        showMsg('bindStatus', d.detail || '匹配失败', false);
       }
     }
 
@@ -1169,33 +1821,30 @@
     async function loadDiscover() {
       const btn = document.getElementById('discoverBtn');
       btn.disabled = true;
-      btn.textContent = '雷达扫描中...';
-      document.getElementById('discoverStatus').className = 'status';
+      btn.textContent = '扫描中...';
+      document.getElementById('discoverStatus').className = 'inline-msg';
       try {
         const res = await fetch('/api/discover');
         const data = await res.json();
-        if (!res.ok) {
-          showStatus('discoverStatus', data.detail || '加载失败', false);
-          return;
-        }
+        if (!res.ok) return showMsg('discoverStatus', data.detail || '加载失败', false);
         discoverLoaded = true;
         renderTaste(data.taste_profile || {});
         renderWatchlist(data.watchlist || []);
         renderDiscoverCards(data.items || []);
       } catch (e) {
-        showStatus('discoverStatus', '请求出错：' + e.message, false);
+        showMsg('discoverStatus', '请求出错：' + e.message, false);
       } finally {
         btn.disabled = false;
-        btn.textContent = '刷新推荐雷达';
+        btn.textContent = '刷新推荐';
       }
     }
 
     function renderTaste(taste) {
       const el = document.getElementById('tasteWrap');
       const tags = [];
-      (taste.top_genres || []).forEach(g => tags.push(`<span class="tag tag-blue">常看题材：${escHtml(g)}</span>`));
-      (taste.top_networks || []).forEach(n => tags.push(`<span class="tag tag-green">常看平台：${escHtml(n)}</span>`));
-      el.innerHTML = tags.length ? tags.join('') : '<span class="hint">先去「我的剧库」同步一次 Plex 片库，雷达会自动学习你的口味偏好！</span>';
+      (taste.top_genres || []).forEach(g => tags.push(`<span class="chip active">${escHtml(g)}</span>`));
+      (taste.top_networks || []).forEach(n => tags.push(`<span class="chip">${escHtml(n)}</span>`));
+      el.innerHTML = tags.length ? tags.join('') : '<span style="font-size:12.5px; color:var(--muted);">先去「我的剧库」同步一次 Plex 片库，雷达会自动学习你的口味。</span>';
     }
 
     function renderWatchlist(list) {
@@ -1207,45 +1856,46 @@
       }
       sec.classList.remove('hidden');
       grid.innerHTML = list.map(it => `
-        <div class="media-card">
-          ${it.poster_url ? `<img class="media-poster" src="${escHtml(it.poster_url)}" loading="lazy" alt="" />` : `<div class="media-poster">无海报</div>`}
-          <div class="media-body">
-            <div class="media-title">${escHtml(it.cn_title || it.title)}</div>
-            <div class="media-sub">${escHtml(it.title)} · 首播 ${escHtml(it.first_air_date || '-')} · ${it.vote_average}分</div>
-            <div class="media-actions">
-              <button class="btn btn-sm" onclick="jumpAndSearch('${escHtml(it.cn_title || it.title)}')">搜磁力</button>
-              <button class="btn btn-danger btn-sm" onclick="removeWatchlist(${it.tmdb_id})">移出想看</button>
+        <div class="discover-card">
+          ${it.poster_url ? `<img src="${escHtml(it.poster_url)}" loading="lazy" alt="" />` : ''}
+          <div class="discover-body">
+            <div style="font-size:15px; font-weight:700;">${escHtml(it.cn_title || it.title)}</div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">${escHtml(it.title)} · ${escHtml(it.first_air_date || '-')} · ${it.vote_average}分</div>
+            <div style="margin-top:auto; display:flex; gap:8px;">
+              <button class="btn btn-sm" onclick="jumpAndSearch('${escHtml(it.cn_title || it.title)}')">找资源</button>
+              <button class="btn btn-danger-ghost btn-sm" onclick="removeWatchlist(${it.tmdb_id})">移出想看</button>
             </div>
           </div>
         </div>
       `).join('');
     }
 
-    let lastDiscoverItems = [];
     function renderDiscoverCards(items) {
       lastDiscoverItems = items;
       const grid = document.getElementById('discoverGrid');
       if (!items.length) {
-        grid.innerHTML = '<div class="card" style="grid-column:1/-1; text-align:center; color:var(--muted);">暂无新的推荐剧集</div>';
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">暂时没有新的高分推荐剧集</div>';
         return;
       }
       grid.innerHTML = items.map((it, idx) => `
-        <div class="media-card">
-          ${it.poster_url ? `<img class="media-poster" src="${escHtml(it.poster_url)}" loading="lazy" alt="" />` : `<div class="media-poster">无海报</div>`}
-          <div class="media-body">
-            <div class="media-title">${escHtml(it.cn_title || it.title)}</div>
-            <div class="media-sub">${escHtml(it.title)} · 首播 ${escHtml(it.first_air_date || '-')}</div>
-            <div class="tag-row">
-              <span class="tag tag-amber">TMDB ${it.vote_average} 分</span>
-              ${(it.reasons || []).map(r => `<span class="tag tag-green">${escHtml(r)}</span>`).join('')}
+        <div class="discover-card">
+          ${it.poster_url ? `<img src="${escHtml(it.poster_url)}" loading="lazy" alt="" />` : ''}
+          <div class="discover-body">
+            <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">
+              <div style="font-size:15px; font-weight:700;">${escHtml(it.cn_title || it.title)}</div>
+              <span class="rating-pill">${it.vote_average}</span>
             </div>
-            ${it.overview ? `<div class="media-overview">${escHtml(it.overview)}</div>` : ''}
-            <div class="media-actions">
-              <button class="btn btn-sm" onclick="jumpAndSearch('${escHtml(it.cn_title || it.title)}')">搜磁力</button>
+            <div style="font-size:12px; color:var(--muted);">${escHtml(it.title)} · 首播 ${escHtml(it.first_air_date || '-')}</div>
+            <div>
+              ${(it.reasons || []).map(r => `<span class="discover-reason">${escHtml(r)}</span>`).join(' ')}
+            </div>
+            ${it.overview ? `<div class="discover-desc">${escHtml(it.overview)}</div>` : ''}
+            <div style="margin-top:auto; display:flex; gap:7px; flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="jumpAndSearch('${escHtml(it.cn_title || it.title)}')">找资源</button>
               ${it.in_watchlist
-                ? `<button class="btn btn-secondary btn-sm" disabled>已在想看</button>`
-                : `<button class="btn btn-secondary btn-sm" onclick="addWatchlist(${idx})">加入想看</button>`}
-              <button class="btn btn-danger btn-sm" onclick="dismissDiscover(${it.tmdb_id}, '${escHtml(it.cn_title || it.title)}')">不感兴趣</button>
+                ? `<button class="btn btn-ghost btn-sm" disabled>已想看</button>`
+                : `<button class="btn btn-ghost btn-sm" onclick="addWatchlist(${idx})">想看</button>`}
+              <button class="btn btn-danger-ghost btn-sm" onclick="dismissDiscover(${it.tmdb_id}, '${escHtml(it.cn_title || it.title)}')">不感兴趣</button>
             </div>
           </div>
         </div>
@@ -1253,17 +1903,18 @@
     }
 
     async function addWatchlist(idx) {
-      const it = lastDiscoverItems[idx];
       await fetch('/api/watchlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(it),
+        body: JSON.stringify(lastDiscoverItems[idx]),
       });
+      toast('已加入想看清单');
       loadDiscover();
     }
 
     async function removeWatchlist(tmdbId) {
       await fetch(`/api/watchlist/${tmdbId}`, { method: 'DELETE' });
+      toast('已移出想看清单');
       loadDiscover();
     }
 
@@ -1273,6 +1924,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tmdb_id: tmdbId, title }),
       });
+      toast(`已隐藏「${title}」，后续不再推荐`);
       loadDiscover();
     }
 

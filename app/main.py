@@ -453,6 +453,80 @@ async def api_get_library():
     return {"ok": True, "items": list_tracked_series()}
 
 
+@app.get("/api/library/detail")
+async def api_library_detail(series_key: str):
+    item = get_tracked_by_key(series_key)
+    if not item:
+        raise HTTPException(status_code=404, detail="未找到该剧集")
+    cfg = load_config()
+
+    # 1. Read-only scan local episodes grouped by season (S01 -> [filenames])
+    from sniffer import find_existing_show_dir, scan_disk_directory, extract_season_code
+    base_dir = Path((cfg.get("save_path") or "/downloads/电视剧").rstrip("/"))
+    local_episodes: Dict[str, List[str]] = defaultdict(list)
+    candidate_names = [
+        item.get("folder_name") or "",
+        item.get("title") or "",
+        item.get("original_title") or "",
+        item.get("cn_title") or "",
+    ]
+    found_dir = None
+    for cand in candidate_names:
+        if not cand:
+            continue
+        d = find_existing_show_dir(base_dir, cand)
+        if d.exists() and d.is_dir():
+            found_dir = d
+            break
+
+    if found_dir:
+        ep_map, name_map = scan_disk_directory(found_dir)
+        for fname in sorted(name_map.values()):
+            sc = extract_season_code(fname) or "其他"
+            local_episodes[sc].append(fname)
+
+    # 2. Fetch TMDB season list if tmdb_id + api_key exist
+    tmdb_seasons = []
+    tmdb_key = (cfg.get("tmdb_api_key") or "").strip()
+    if tmdb_key and item.get("tmdb_id"):
+        try:
+            from tmdb_client import _tmdb_get, TMDB_IMG_BASE
+            async with httpx.AsyncClient(timeout=12.0) as client:
+                data = await _tmdb_get(client, tmdb_key, f"/tv/{item['tmdb_id']}", {"language": "zh-CN"})
+                item["overview"] = data.get("overview") or item.get("overview", "")
+                item["genres"] = [g["name"] for g in data.get("genres", []) if g.get("name")] or item.get("genres", [])
+                item["networks"] = [n["name"] for n in data.get("networks", []) if n.get("name")] or item.get("networks", [])
+                item["vote_average"] = round(float(data.get("vote_average") or item.get("vote_average") or 0.0), 1)
+                for s in data.get("seasons", []):
+                    snum = s.get("season_number")
+                    if not isinstance(snum, int) or snum <= 0:
+                        continue
+                    scode = f"S{snum:02d}"
+                    has_local = (snum in (item.get("local_seasons") or [])) or (scode in local_episodes)
+                    tmdb_seasons.append({
+                        "season_number": snum,
+                        "code": scode,
+                        "name": s.get("name") or f"第 {snum} 季",
+                        "air_date": s.get("air_date") or "",
+                        "episode_count": int(s.get("episode_count") or 0),
+                        "overview": (s.get("overview") or "")[:160],
+                        "poster_url": f"{TMDB_IMG_BASE}{s['poster_path']}" if s.get("poster_path") else "",
+                        "has_local": has_local,
+                        "is_new": (not has_local) and (snum > int(item.get("local_max_season") or 0)),
+                        "local_files": local_episodes.get(scode, []),
+                    })
+        except Exception:
+            pass
+
+    return {
+        "ok": True,
+        "item": item,
+        "local_dir": str(found_dir) if found_dir else "",
+        "local_episodes": dict(local_episodes),
+        "tmdb_seasons": tmdb_seasons,
+    }
+
+
 @app.post("/api/library/sync")
 async def api_sync_library(notify: bool = False):
     return await run_library_sync_and_check(send_push=notify)
