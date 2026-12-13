@@ -1206,7 +1206,10 @@
       showMsg('qbCfgStatus', '正在同步公共 Tracker...', true);
       const res = await fetch('/api/qb/sync-trackers', { method: 'POST' });
       const data = await res.json();
-      if (res.ok) showMsg('qbCfgStatus', `已成功同步 ${data.count} 条加速 Tracker！`, true);
+      if (res.ok) {
+        const extra = data.injected_torrents ? `，并已追加到 ${data.injected_torrents} 个未完成任务且强制重新汇报` : '';
+        showMsg('qbCfgStatus', `已同步全量 ${data.count} 条加速 Tracker${extra}！`, true);
+      }
       else showMsg('qbCfgStatus', data.detail || '同步失败', false);
     }
 

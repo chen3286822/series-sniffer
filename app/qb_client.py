@@ -1,12 +1,15 @@
+import asyncio
 import json
-from typing import Dict
+from typing import Dict, List
 
 import httpx
 from fastapi import HTTPException
 
 TRACKER_SOURCES = [
+    "https://cf.trackerslist.com/all.txt",
+    "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_all.txt",
+    "https://cdn.jsdelivr.net/gh/XIU2/TrackersListCollection/all.txt",
     "https://cf.trackerslist.com/best.txt",
-    "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt",
 ]
 
 
@@ -96,26 +99,51 @@ async def add_magnets_to_qb(cfg: dict, buckets: Dict[str, list]) -> None:
         raise HTTPException(status_code=502, detail=f"推送到 qBittorrent 出错：{e}")
 
 
-async def sync_public_trackers(cfg: dict) -> dict:
-    tracker_text = ""
-    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
-        for src in TRACKER_SOURCES:
-            try:
-                r = await client.get(src)
-                if r.status_code == 200 and "://" in r.text:
-                    tracker_text = r.text.strip()
-                    break
-            except Exception:
-                continue
-
-    if not tracker_text:
-        raise HTTPException(status_code=502, detail="拉取公共 Tracker 列表失败，请检查 NAS 网络")
-
-    trackers = [line.strip() for line in tracker_text.splitlines() if line.strip()]
-    prefs = {"add_trackers_enabled": True, "add_trackers": "\n".join(trackers)}
-
+async def _fetch_one_tracker_list(client: httpx.AsyncClient, url: str) -> List[str]:
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        r = await client.get(url)
+        if r.status_code == 200 and "://" in r.text:
+            return [
+                line.strip()
+                for line in r.text.splitlines()
+                if line.strip() and "://" in line and not line.strip().startswith("#")
+            ]
+    except Exception:
+        pass
+    return []
+
+
+async def sync_public_trackers(cfg: dict) -> dict:
+    """Fetch & merge full public tracker lists, update qBittorrent preferences (with DHT/PEX/LSD),
+    inject trackers into all currently incomplete torrents, and force reannounce."""
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+        lists = await asyncio.gather(*[_fetch_one_tracker_list(client, src) for src in TRACKER_SOURCES])
+
+    seen = set()
+    trackers: List[str] = []
+    for arr in lists:
+        for t in arr:
+            if t not in seen:
+                seen.add(t)
+                trackers.append(t)
+
+    if not trackers:
+        raise HTTPException(status_code=502, detail="拉取全量公共 Tracker 列表失败，请检查 NAS 网络")
+
+    tracker_blob = "\n".join(trackers)
+    prefs = {
+        "add_trackers_enabled": True,
+        "add_trackers": tracker_blob,
+        "add_trackers_from_url_enabled": True,
+        "add_trackers_from_url": "https://cf.trackerslist.com/all.txt",
+        "dht": True,
+        "pex": True,
+        "lsd": True,
+    }
+
+    injected_torrents = 0
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
             await qb_login(client, cfg)
             resp = await client.post(
                 f"{cfg['qb_url']}/api/v2/app/setPreferences",
@@ -123,7 +151,39 @@ async def sync_public_trackers(cfg: dict) -> dict:
             )
             if resp.status_code != 200:
                 raise HTTPException(status_code=500, detail=f"写入 Tracker 失败：{resp.text}")
-            return {"ok": True, "count": len(trackers)}
+
+            # Also inject all trackers into every currently incomplete torrent & force reannounce
+            info_r = await client.get(f"{cfg['qb_url']}/api/v2/torrents/info")
+            if info_r.status_code == 200:
+                incomplete_hashes = [
+                    t["hash"]
+                    for t in info_r.json()
+                    if t.get("hash") and float(t.get("progress", 0.0)) < 1.0
+                ]
+                for h in incomplete_hashes:
+                    try:
+                        ar = await client.post(
+                            f"{cfg['qb_url']}/api/v2/torrents/addTrackers",
+                            data={"hash": h, "urls": tracker_blob},
+                        )
+                        if ar.status_code == 200:
+                            injected_torrents += 1
+                    except Exception:
+                        pass
+                if incomplete_hashes:
+                    try:
+                        await client.post(
+                            f"{cfg['qb_url']}/api/v2/torrents/reannounce",
+                            data={"hashes": "|".join(incomplete_hashes)},
+                        )
+                    except Exception:
+                        pass
+
+            return {
+                "ok": True,
+                "count": len(trackers),
+                "injected_torrents": injected_torrents,
+            }
     except HTTPException:
         raise
     except Exception as e:
