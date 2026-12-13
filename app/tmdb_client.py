@@ -5,7 +5,7 @@ from typing import Dict, List, Optional, Tuple
 import httpx
 from fastapi import HTTPException
 
-TMDB_API_BASE = "https://api.themoviedb.org/3"
+TMDB_API_BASE = "https://api.tmdb.org/3"
 TMDB_IMG_BASE = "https://image.tmdb.org/t/p/w342"
 
 # Common TMDB TV Genre ID -> Chinese name
