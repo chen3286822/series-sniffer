@@ -39,7 +39,7 @@ from sniffer import (
     fetch_and_parse_page,
     sanitize_folder_name,
     scan_local_library_folders,
-    search_meijutt,
+    search_all_sites,
 )
 from tmdb_client import (
     discover_new_series,
@@ -231,6 +231,8 @@ class ConfigUpdate(BaseModel):
     qb_pass: Optional[str] = None
     save_path: Optional[str] = None
     meijutt_domain: Optional[str] = None
+    hao6v_domain: Optional[str] = None
+    dygang_domain: Optional[str] = None
     plex_url: Optional[str] = None
     plex_token: Optional[str] = None
     tmdb_api_key: Optional[str] = None
@@ -247,6 +249,7 @@ class SniffRequest(BaseModel):
 
 class SearchRequest(BaseModel):
     keyword: str
+    site: Optional[str] = "all"
 
 
 class MagnetItem(BaseModel):
@@ -300,7 +303,7 @@ class WatchlistItemRequest(BaseModel):
 
 @app.get("/")
 async def index():
-    return FileResponse(str(STATIC_DIR / "index.html"))
+    return FileResponse(str(STATIC_DIR / "index.html"), headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/manifest.json")
@@ -367,9 +370,8 @@ async def api_test_notify():
 @app.post("/api/search")
 async def api_search_site(body: SearchRequest):
     cfg = load_config()
-    domain = cfg.get("meijutt_domain") or "https://www.meijutt.org"
-    items = await search_meijutt(body.keyword, domain=domain)
-    return {"ok": True, "items": items}
+    data = await search_all_sites(body.keyword, cfg, site_filter=body.site or "all")
+    return {"ok": True, **data}
 
 
 @app.post("/api/sniff")

@@ -1,8 +1,10 @@
+import asyncio
 import base64
 import re
+from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Tuple
-from urllib.parse import parse_qs, unquote, urljoin, urlparse
+from urllib.parse import parse_qs, unquote, urlencode, urljoin, urlparse
 
 import httpx
 from bs4 import BeautifulSoup
@@ -25,23 +27,39 @@ BROWSER_HEADERS = {
 }
 
 
+def decode_html_bytes(raw: bytes, content_type: str = "") -> str:
+    ct = (content_type or "").lower()
+    if "gb" in ct:
+        return raw.decode("gb18030", errors="ignore")
+    head = raw[:2048].decode("ascii", errors="ignore").lower()
+    if "charset=gb" in head or 'charset="gb' in head or "gb2312" in head or "gbk" in head:
+        return raw.decode("gb18030", errors="ignore")
+    return raw.decode("utf-8", errors="ignore")
+
+
 def sanitize_folder_name(name: str) -> str:
     cleaned = re.sub(r'[\\/:*?"<>|]+', "", name).strip()
     return cleaned[:80]
 
 
 def normalize_episode_code(text: str) -> str:
-    m = re.search(r"S(\d{1,2})E(\d{1,3})", text, re.IGNORECASE)
+    # Support single episode S03E01 or multi-episode pack S03E01-04
+    m = re.search(r"S(\d{1,2})E(\d{1,3}(?:-E?\d{1,3})?)", text, re.IGNORECASE)
     if not m:
         return ""
-    return f"S{int(m.group(1)):02d}E{int(m.group(2)):02d}"
+    s_num = int(m.group(1))
+    e_part = m.group(2).upper().replace("E", "")
+    if "-" in e_part:
+        p1, p2 = e_part.split("-", 1)
+        return f"S{s_num:02d}E{int(p1):02d}-{int(p2):02d}"
+    return f"S{s_num:02d}E{int(e_part):02d}"
 
 
 def extract_season_code(text: str) -> str:
     m = re.search(r"S(\d{1,2})E\d{1,3}", text, re.IGNORECASE)
     if m:
         return f"S{int(m.group(1)):02d}"
-    m2 = re.search(r"\bS(\d{1,2})\b", text, re.IGNORECASE)
+    m2 = re.search(r"(?:^|[^A-Za-z])S(\d{1,2})(?:[^A-Za-z0-9]|$)", text, re.IGNORECASE)
     if m2:
         return f"S{int(m2.group(1)):02d}"
     return ""
@@ -63,7 +81,7 @@ def extract_infohash(magnet: str) -> str:
 
 
 def extract_english_show_name(filename: str) -> str:
-    m = re.search(r"([A-Za-z0-9][A-Za-z0-9.\-_']+)\.S\d{1,2}E\d{1,3}", filename)
+    m = re.search(r"([A-Za-z0-9][A-Za-z0-9.\-_']+)\.S\d{1,2}(?:E\d{1,3})?", filename)
     if not m:
         return ""
     raw = m.group(1)
@@ -86,7 +104,7 @@ def extract_show_title(soup: BeautifulSoup) -> str:
     m = re.search(r"《([^》]+)》", raw)
     if m:
         return sanitize_folder_name(m.group(1))
-    raw = re.split(r"[-_|｜]", raw)[0].strip()
+    raw = re.split(r"[-_|｜\[]", raw)[0].strip()
     return sanitize_folder_name(raw)
 
 
@@ -137,7 +155,6 @@ def find_existing_show_dir(base_dir: Path, show_name: str) -> Path:
 
 
 def scan_local_library_folders(base_save_path: str) -> List[dict]:
-    """Read-only scan of /downloads/电视剧/<show>/<S0x> folders."""
     base_dir = Path(base_save_path.rstrip("/"))
     if not base_dir.exists() or not base_dir.is_dir():
         return []
@@ -167,26 +184,22 @@ def scan_local_library_folders(base_save_path: str) -> List[dict]:
     return shows
 
 
+# ---------- Multi-site Search Adapters ----------
+
 async def search_meijutt(keyword: str, domain: str = "https://www.meijutt.org") -> List[dict]:
     kw = keyword.strip()
-    if not kw:
+    if not kw or not domain:
         return []
     base = domain.rstrip("/")
-    search_url = f"{base}/vod-search.html"
     headers = {
         **BROWSER_HEADERS,
         "Sec-Fetch-Site": "same-origin",
         "Content-Type": "application/x-www-form-urlencoded",
     }
-    try:
-        async with httpx.AsyncClient(timeout=20.0, follow_redirects=True, verify=False) as client:
-            resp = await client.post(search_url, data={"wd": kw}, headers=headers)
-            resp.raise_for_status()
-            if not resp.charset_encoding:
-                resp.encoding = "utf-8"
-            html = resp.text
-    except httpx.HTTPError as e:
-        raise HTTPException(status_code=502, detail=f"搜索美剧天堂失败：{e}")
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, verify=False) as client:
+        resp = await client.post(f"{base}/vod-search.html", data={"wd": kw}, headers=headers)
+        resp.raise_for_status()
+        html = decode_html_bytes(resp.content, resp.headers.get("content-type", ""))
 
     soup = BeautifulSoup(html, "html.parser")
     results = []
@@ -216,6 +229,7 @@ async def search_meijutt(keyword: str, domain: str = "https://www.meijutt.org") 
         date_el = li.select_one("h3.z-list_title p")
         updated = date_el.get_text(" ", strip=True) if date_el else ""
         results.append({
+            "source": "美剧天堂",
             "title": title,
             "url": full_url,
             "poster": poster,
@@ -226,6 +240,140 @@ async def search_meijutt(keyword: str, domain: str = "https://www.meijutt.org") 
     return results
 
 
+async def search_hao6v(keyword: str, domain: str = "https://www.hao6v.org") -> List[dict]:
+    kw = keyword.strip()
+    if not kw or not domain:
+        return []
+    base = domain.rstrip("/")
+    headers = {
+        **BROWSER_HEADERS,
+        "Sec-Fetch-Site": "same-origin",
+        "Content-Type": "application/x-www-form-urlencoded",
+    }
+    payload = {
+        "show": "title",
+        "tempid": "1",
+        "tbname": "article",
+        "mid": "1",
+        "dopost": "search",
+        "submit": "",
+        "keyboard": kw,
+    }
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, verify=False) as client:
+        resp = await client.post(f"{base}/e/search/so.php", data=payload, headers=headers)
+        resp.raise_for_status()
+        html = decode_html_bytes(resp.content, resp.headers.get("content-type", ""))
+
+    soup = BeautifulSoup(html, "html.parser")
+    results = []
+    seen = set()
+    for li in soup.select("ul#post_container > li"):
+        a = li.select_one("a.zoom") or li.select_one("h2 a") or li.find("a")
+        if not a:
+            continue
+        href = (a.get("href") or "").strip()
+        if not href or not href.endswith(".html") or href in seen:
+            continue
+        seen.add(href)
+        raw_title = (a.get("title") or a.get_text(" ", strip=True)).strip()
+        title = re.sub(r"<[^>]+>", "", raw_title).strip()
+        img = li.select_one("img")
+        poster = (img.get("src") or "").strip() if img else ""
+        genre = "欧美剧" if "/oumeiju/" in href or "/dianshiju/" in href else "影视"
+        results.append({
+            "source": "6V电影",
+            "title": title,
+            "url": urljoin(base + "/", href),
+            "poster": poster,
+            "status": "",
+            "genre": genre,
+            "updated": "",
+        })
+    return results[:18]
+
+
+async def search_dygang(keyword: str, domain: str = "https://www.dygang.net") -> List[dict]:
+    kw = keyword.strip()
+    if not kw or not domain:
+        return []
+    base = domain.rstrip("/")
+    headers = {
+        **BROWSER_HEADERS,
+        "Sec-Fetch-Site": "same-origin",
+        "Content-Type": "application/x-www-form-urlencoded",
+    }
+    body_bytes = urlencode({
+        "tempid": "1",
+        "tbname": "article",
+        "show": "title",
+        "keyboard": kw.encode("gb18030", errors="ignore"),
+    }).encode("ascii")
+
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, verify=False) as client:
+        resp = await client.post(f"{base}/e/search/index.php", content=body_bytes, headers=headers)
+        resp.raise_for_status()
+        html = decode_html_bytes(resp.content, resp.headers.get("content-type", ""))
+
+    soup = BeautifulSoup(html, "html.parser")
+    results = []
+    seen = set()
+    for tbl in soup.select("table.border1"):
+        a = tbl.select_one("a[href]")
+        if not a:
+            continue
+        href = (a.get("href") or "").strip()
+        if not href or href in seen or not re.search(r"\.html?$", href, re.I):
+            continue
+        seen.add(href)
+        img = a.select_one("img")
+        title = ((img.get("alt") if img else "") or a.get("title") or a.get_text(" ", strip=True)).strip()
+        title = re.sub(r"<[^>]+>", "", title).strip()
+        poster = (img.get("src") or "").strip() if img else ""
+        if not title:
+            continue
+        results.append({
+            "source": "电影港",
+            "title": title,
+            "url": urljoin(base + "/", href),
+            "poster": poster,
+            "status": "",
+            "genre": "高清双字",
+            "updated": "",
+        })
+    return results[:18]
+
+
+async def search_all_sites(keyword: str, cfg: dict, site_filter: str = "all") -> dict:
+    tasks = []
+    site_names = []
+
+    if site_filter in ("all", "meijutt") and cfg.get("meijutt_domain"):
+        tasks.append(search_meijutt(keyword, cfg["meijutt_domain"]))
+        site_names.append("美剧天堂")
+    if site_filter in ("all", "hao6v") and cfg.get("hao6v_domain"):
+        tasks.append(search_hao6v(keyword, cfg["hao6v_domain"]))
+        site_names.append("6V电影")
+    if site_filter in ("all", "dygang") and cfg.get("dygang_domain"):
+        tasks.append(search_dygang(keyword, cfg["dygang_domain"]))
+        site_names.append("电影港")
+
+    if not tasks:
+        return {"items": [], "errors": []}
+
+    raw_results = await asyncio.gather(*tasks, return_exceptions=True)
+    items: List[dict] = []
+    errors: List[str] = []
+    for name, res in zip(site_names, raw_results):
+        if isinstance(res, Exception):
+            errors.append(f"{name}: {type(res).__name__}")
+        else:
+            items.extend(res)
+
+    return {"items": items, "errors": errors}
+
+
+# ---------- Universal Detail Page Magnet Sniffer ----------
+
 async def fetch_and_parse_page(url: str) -> dict:
     clean_url = url.strip()
     if not clean_url.startswith(("http://", "https://")):
@@ -234,19 +382,17 @@ async def fetch_and_parse_page(url: str) -> dict:
         async with httpx.AsyncClient(timeout=20.0, follow_redirects=True, verify=False) as client:
             resp = await client.get(clean_url, headers=BROWSER_HEADERS)
             resp.raise_for_status()
-            if not resp.charset_encoding:
-                resp.encoding = "utf-8"
-            html = resp.text
+            html = decode_html_bytes(resp.content, resp.headers.get("content-type", ""))
     except httpx.HTTPError as e:
         raise HTTPException(status_code=502, detail=f"抓取页面失败：{e}")
 
-    result = parse_meijutt_page(html)
+    result = parse_page_magnets(html)
     if not result["groups"]:
         raise HTTPException(status_code=404, detail="页面里没有嗅探到任何 magnet 磁力链接")
     return result
 
 
-def parse_meijutt_page(html: str) -> dict:
+def parse_page_magnets(html: str) -> dict:
     soup = BeautifulSoup(html, "html.parser")
     fallback_title = extract_show_title(soup)
     detected_en_title = ""
@@ -261,6 +407,7 @@ def parse_meijutt_page(html: str) -> dict:
     groups = []
     seen_magnets = set()
 
+    # 1. Meijutt-style tab panes with .copy_text[data-clipboard-text]
     for pane in soup.select("div.tab-pane, div.downlist"):
         pane_id = pane.get("id") or ""
         label = tab_labels.get(pane_id, pane_id or "磁力资源")
@@ -297,6 +444,49 @@ def parse_meijutt_page(html: str) -> dict:
             items.sort(key=lambda x: x["episode"] or x["name"])
             groups.append({"id": pane_id or label, "label": label, "items": items})
 
+    # 2. Anchor links <a href="magnet:?xt=..."> (6V电影 / 电影港 / 美剧迷 / 电影天堂 etc.)
+    if not groups:
+        anchor_items = []
+        for a in soup.select('a[href^="magnet:?xt="], a[href^="MAGNET:?XT="]'):
+            magnet = (a.get("href") or "").strip()
+            if magnet in seen_magnets:
+                continue
+            seen_magnets.add(magnet)
+            text = a.get_text(" ", strip=True)
+            # If link text is generic like "磁力下载", fall back to magnet dn=
+            if not text or len(text) < 6 or text in ("磁力下载", "磁力链接", "点击下载", "立即下载"):
+                name = parse_magnet_name(magnet)
+            else:
+                name = text
+            ep_code = normalize_episode_code(name) or normalize_episode_code(parse_magnet_name(magnet))
+            season = extract_season_code(name) or extract_season_code(parse_magnet_name(magnet))
+            if season:
+                detected_seasons.add(season)
+            if not detected_en_title:
+                detected_en_title = extract_english_show_name(name) or extract_english_show_name(parse_magnet_name(magnet))
+            anchor_items.append({
+                "name": name,
+                "magnet": magnet,
+                "episode": ep_code,
+                "season": season,
+            })
+
+        if anchor_items:
+            # Group by season when a page contains multiple seasons (e.g. S03 / S02 / S01 on 6V/电影港)
+            by_season: Dict[str, List[dict]] = defaultdict(list)
+            for it in anchor_items:
+                by_season[it["season"] or "其他资源"].append(it)
+            if len(by_season) > 1:
+                for sk in sorted(by_season.keys(), reverse=True):
+                    arr = by_season[sk]
+                    arr.sort(key=lambda x: x["episode"] or x["name"])
+                    lbl = f"第 {int(sk[1:])} 季 ({sk})" if re.fullmatch(r"S\d{2}", sk) else sk
+                    groups.append({"id": sk, "label": lbl, "items": arr})
+            else:
+                anchor_items.sort(key=lambda x: x["episode"] or x["name"])
+                groups.append({"id": "all", "label": "全部磁力资源", "items": anchor_items})
+
+    # 3. Final regex fallback for raw magnets in page text
     if not groups:
         fallback_items = []
         for m in re.findall(r'magnet:\?xt=urn:btih:[a-zA-Z0-9]+[^\s"\'<>]*', html):
@@ -323,7 +513,7 @@ def parse_meijutt_page(html: str) -> dict:
 
     return {
         "show_title": detected_en_title or fallback_title,
-        "season": sorted(detected_seasons)[0] if len(detected_seasons) == 1 else "",
+        "season": sorted(detected_seasons)[-1] if len(detected_seasons) == 1 else "",
         "groups": groups,
     }
 

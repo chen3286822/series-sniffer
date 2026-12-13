@@ -237,6 +237,17 @@
       overflow: hidden;
     }
     .search-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .search-card .source-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: rgba(56, 189, 248, 0.9);
+      color: #082f49;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
     .search-card .corner-badge {
       position: absolute;
       bottom: 6px;
@@ -372,16 +383,25 @@
     <section id="page-sniff">
       <div class="card">
         <div class="input-row">
-          <input id="smartInput" type="text" placeholder="输入剧名搜索美剧天堂（如：指环王 / 瑞克），或直接粘贴详情页 https:// 网址" onkeydown="if(event.key==='Enter') handleSmartSubmit()" />
+          <input id="smartInput" type="text" placeholder="输入剧名聚合搜索（美剧天堂 + 6V电影 + 电影港），或直接粘贴任意磁力站详情页网址" onkeydown="if(event.key==='Enter') handleSmartSubmit()" />
+          <select id="siteSelect" style="background:#0f172a; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:0 10px; font-size:13.5px; outline:none;">
+            <option value="all">全部站点聚合</option>
+            <option value="meijutt">仅美剧天堂</option>
+            <option value="hao6v">仅 6V电影</option>
+            <option value="dygang">仅电影港</option>
+          </select>
           <button id="searchBtn" class="btn" onclick="handleSmartSubmit()">搜索 / 嗅探</button>
         </div>
-        <div class="hint">直接输剧名自动搜站内中字资源；贴入详情页链接直接解析全集磁力。</div>
+        <div class="hint">并发聚合搜索 3 个中文站（美剧天堂 / 6V电影 / 电影港）；也支持直接粘贴美剧迷、电影天堂等任意详情页链接嗅探磁力。</div>
         <div id="sniffStatus" class="status"></div>
 
         <div id="searchResultsWrap" class="hidden" style="margin-top:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <span id="searchSummary" style="font-size:13px; color:var(--muted);"></span>
-            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('searchResultsWrap').classList.add('hidden')">收起搜索结果</button>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <div id="searchSourceTabs" class="tabs" style="margin-bottom:0;"></div>
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('searchResultsWrap').classList.add('hidden')">收起</button>
+            </div>
           </div>
           <div id="searchGrid" class="search-grid"></div>
         </div>
@@ -519,6 +539,14 @@
             <input id="cfgMeijutt" type="text" placeholder="https://www.meijutt.org" />
           </div>
           <div>
+            <label>6V电影域名</label>
+            <input id="cfgHao6v" type="text" placeholder="https://www.hao6v.org" />
+          </div>
+          <div>
+            <label>电影港域名</label>
+            <input id="cfgDygang" type="text" placeholder="https://www.dygang.net" />
+          </div>
+          <div>
             <label>后台自动巡检新季间隔（小时，0 为关闭）</label>
             <input id="cfgCheckHours" type="number" min="0" max="168" placeholder="12" />
           </div>
@@ -634,6 +662,8 @@
       document.getElementById('cfgPlexToken').value = cfg.plex_token || '';
       document.getElementById('cfgTmdbKey').value = cfg.tmdb_api_key || '';
       document.getElementById('cfgMeijutt').value = cfg.meijutt_domain || 'https://www.meijutt.org';
+      document.getElementById('cfgHao6v').value = cfg.hao6v_domain || 'https://www.hao6v.org';
+      document.getElementById('cfgDygang').value = cfg.dygang_domain || 'https://www.dygang.net';
       document.getElementById('cfgCheckHours').value = cfg.auto_check_hours ?? 12;
       document.getElementById('cfgAppUrl').value = cfg.app_base_url || 'http://tv.nas';
       document.getElementById('cfgPushplus').value = cfg.notify_pushplus_token || '';
@@ -661,6 +691,8 @@
         plex_token: document.getElementById('cfgPlexToken').value.trim(),
         tmdb_api_key: document.getElementById('cfgTmdbKey').value.trim(),
         meijutt_domain: document.getElementById('cfgMeijutt').value.trim(),
+        hao6v_domain: document.getElementById('cfgHao6v').value.trim(),
+        dygang_domain: document.getElementById('cfgDygang').value.trim(),
         auto_check_hours: Number(document.getElementById('cfgCheckHours').value || 0),
         app_base_url: document.getElementById('cfgAppUrl').value.trim(),
         notify_pushplus_token: document.getElementById('cfgPushplus').value.trim(),
@@ -744,39 +776,66 @@
       doSiteSearch(keyword);
     }
 
+    let lastSearchItems = [];
+    let activeSearchSource = '全部';
+
+    function renderSearchResults() {
+      const grid = document.getElementById('searchGrid');
+      const tabs = document.getElementById('searchSourceTabs');
+      const counts = { '全部': lastSearchItems.length };
+      lastSearchItems.forEach(it => {
+        const s = it.source || '其他';
+        counts[s] = (counts[s] || 0) + 1;
+      });
+      tabs.innerHTML = Object.keys(counts).map(s => `
+        <button class="tab ${s === activeSearchSource ? 'active' : ''}" onclick="activeSearchSource='${escHtml(s)}'; renderSearchResults();">${escHtml(s)} (${counts[s]})</button>
+      `).join('');
+
+      const list = activeSearchSource === '全部'
+        ? lastSearchItems
+        : lastSearchItems.filter(it => (it.source || '其他') === activeSearchSource);
+
+      grid.innerHTML = list.map(it => `
+        <div class="search-card" onclick="doSniffUrl('${escHtml(it.url)}')">
+          <div class="poster-wrap">
+            ${it.poster ? `<img src="${escHtml(it.poster)}" loading="lazy" alt="" />` : ''}
+            ${it.source ? `<span class="source-badge">${escHtml(it.source)}</span>` : ''}
+            ${it.status ? `<span class="corner-badge">${escHtml(it.status)}</span>` : ''}
+          </div>
+          <div class="meta">
+            <div class="title">${escHtml(it.title)}</div>
+            <div class="sub">${escHtml(it.genre || '')}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
     async function doSiteSearch(keyword) {
       const btn = document.getElementById('searchBtn');
+      const site = document.getElementById('siteSelect').value || 'all';
       btn.disabled = true;
-      btn.textContent = '搜索中...';
+      btn.textContent = '聚合搜索中...';
       document.getElementById('sniffStatus').className = 'status';
       try {
         const res = await fetch('/api/search', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ keyword }),
+          body: JSON.stringify({ keyword, site }),
         });
         const data = await res.json();
         if (!res.ok) return showStatus('sniffStatus', data.detail || '搜索失败', false);
         const items = data.items || [];
         const wrap = document.getElementById('searchResultsWrap');
-        const grid = document.getElementById('searchGrid');
         if (!items.length) {
           wrap.classList.add('hidden');
-          return showStatus('sniffStatus', `没有在美剧天堂搜到“${keyword}”，可尝试换简短的中文剧名`, false);
+          const errNote = (data.errors && data.errors.length) ? `（部分站点异常：${data.errors.join('，')}）` : '';
+          return showStatus('sniffStatus', `没有搜到“${keyword}”${errNote}，可尝试换简短的中文剧名`, false);
         }
-        document.getElementById('searchSummary').textContent = `搜到 ${items.length} 个结果，点击海报直接嗅探磁力：`;
-        grid.innerHTML = items.map(it => `
-          <div class="search-card" onclick="doSniffUrl('${escHtml(it.url)}')">
-            <div class="poster-wrap">
-              ${it.poster ? `<img src="${escHtml(it.poster)}" loading="lazy" alt="" />` : ''}
-              ${it.status ? `<span class="corner-badge">${escHtml(it.status)}</span>` : ''}
-            </div>
-            <div class="meta">
-              <div class="title">${escHtml(it.title)}</div>
-              <div class="sub">${escHtml(it.genre || '')}</div>
-            </div>
-          </div>
-        `).join('');
+        lastSearchItems = items;
+        activeSearchSource = '全部';
+        const errNote = (data.errors && data.errors.length) ? `（部分超时：${data.errors.join('，')}）` : '';
+        document.getElementById('searchSummary').textContent = `共搜到 ${items.length} 个结果${errNote}，点击海报嗅探磁力：`;
+        renderSearchResults();
         wrap.classList.remove('hidden');
       } catch (e) {
         showStatus('sniffStatus', '搜索出错：' + e.message, false);
