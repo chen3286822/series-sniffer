@@ -240,6 +240,51 @@ async def search_meijutt(keyword: str, domain: str = "https://www.meijutt.org") 
     return results
 
 
+async def search_xingfan(keyword: str, domain: str = "https://www.xingfan.cc") -> List[dict]:
+    kw = keyword.strip()
+    if not kw or not domain:
+        return []
+    base = domain.rstrip("/")
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, verify=False) as client:
+        resp = await client.get(f"{base}/search/", params={"wd": kw}, headers=BROWSER_HEADERS)
+        resp.raise_for_status()
+        html = decode_html_bytes(resp.content, resp.headers.get("content-type", ""))
+
+    soup = BeautifulSoup(html, "html.parser")
+    results = []
+    seen = set()
+    for a in soup.select("a.rim-card[href]"):
+        href = (a.get("href") or "").strip()
+        if not href or href in seen or href.startswith("/search"):
+            continue
+        seen.add(href)
+        img = a.select_one("img")
+        title = ((img.get("alt") if img else "") or a.get("title") or "").strip()
+        if not title:
+            title_el = a.select_one("h3, .truncate, .font-semibold, .font-bold")
+            title = title_el.get_text(" ", strip=True) if title_el else a.get_text(" ", strip=True)
+        title = re.sub(r"\s+", " ", title).strip()
+        if not title:
+            continue
+        poster = (img.get("src") or img.get("data-src") or "").strip() if img else ""
+        # Try to pick category / year labels from card text
+        genre = "欧美剧" if "/oumeiju/" in href else ("动漫" if "/dongman/" in href else "影视")
+        status_text = ""
+        year_m = re.search(r"\b(19|20)\d{2}\b", a.get_text(" ", strip=True))
+        if year_m:
+            status_text = year_m.group(0)
+        results.append({
+            "source": "星帆影视",
+            "title": title,
+            "url": urljoin(base + "/", href),
+            "poster": poster,
+            "status": status_text,
+            "genre": genre,
+            "updated": "",
+        })
+    return results[:18]
+
+
 async def search_hao6v(keyword: str, domain: str = "https://www.hao6v.org") -> List[dict]:
     kw = keyword.strip()
     if not kw or not domain:
@@ -350,6 +395,9 @@ async def search_all_sites(keyword: str, cfg: dict, site_filter: str = "all") ->
     if site_filter in ("all", "meijutt") and cfg.get("meijutt_domain"):
         tasks.append(search_meijutt(keyword, cfg["meijutt_domain"]))
         site_names.append("美剧天堂")
+    if site_filter in ("all", "xingfan") and cfg.get("xingfan_domain"):
+        tasks.append(search_xingfan(keyword, cfg["xingfan_domain"]))
+        site_names.append("星帆影视")
     if site_filter in ("all", "hao6v") and cfg.get("hao6v_domain"):
         tasks.append(search_hao6v(keyword, cfg["hao6v_domain"]))
         site_names.append("6V电影")
@@ -443,6 +491,42 @@ def parse_page_magnets(html: str) -> dict:
         if items:
             items.sort(key=lambda x: x["episode"] or x["name"])
             groups.append({"id": pane_id or label, "label": label, "items": items})
+
+    # 1b. Xingfan-style download tab panels (button[data-copy-link^="magnet:?xt="])
+    if not groups:
+        xf_tab_labels = {}
+        for btn in soup.select('button[data-detail-tab-group="detail-down"][data-detail-tab-target]'):
+            tid = (btn.get("data-detail-tab-target") or "").strip()
+            if tid:
+                xf_tab_labels[tid] = btn.get_text(" ", strip=True).rstrip(".")
+
+        for panel in soup.select('div[data-detail-tab-panel-group="detail-down"]'):
+            pid = (panel.get("id") or "").strip()
+            label = xf_tab_labels.get(pid, "磁力资源")
+            items = []
+            for btn in panel.select('button[data-copy-link^="magnet:?xt="], button[data-copy-link^="MAGNET:?XT="]'):
+                magnet = (btn.get("data-copy-link") or "").strip()
+                if not magnet.startswith("magnet:?xt=") or magnet in seen_magnets:
+                    continue
+                seen_magnets.add(magnet)
+                row = btn.parent
+                name_el = row.select_one("span.truncate") if row else None
+                name = name_el.get_text(" ", strip=True) if name_el else parse_magnet_name(magnet)
+                ep_code = normalize_episode_code(name) or normalize_episode_code(parse_magnet_name(magnet))
+                season = extract_season_code(name) or extract_season_code(parse_magnet_name(magnet))
+                if season:
+                    detected_seasons.add(season)
+                if not detected_en_title:
+                    detected_en_title = extract_english_show_name(name) or extract_english_show_name(parse_magnet_name(magnet))
+                items.append({
+                    "name": name or parse_magnet_name(magnet),
+                    "magnet": magnet,
+                    "episode": ep_code,
+                    "season": season,
+                })
+            if items:
+                items.sort(key=lambda x: x["episode"] or x["name"])
+                groups.append({"id": pid or label, "label": label, "items": items})
 
     # 2. Anchor links <a href="magnet:?xt=..."> (6V电影 / 电影港 / 美剧迷 / 电影天堂 etc.)
     if not groups:

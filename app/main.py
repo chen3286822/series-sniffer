@@ -231,6 +231,7 @@ class ConfigUpdate(BaseModel):
     qb_pass: Optional[str] = None
     save_path: Optional[str] = None
     meijutt_domain: Optional[str] = None
+    xingfan_domain: Optional[str] = None
     hao6v_domain: Optional[str] = None
     dygang_domain: Optional[str] = None
     plex_url: Optional[str] = None

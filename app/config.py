@@ -14,6 +14,7 @@ DEFAULT_CONFIG = {
     "save_path": os.getenv("DEFAULT_SAVE_PATH", "/downloads/电视剧"),
     # Sniffer sources
     "meijutt_domain": "https://www.meijutt.org",
+    "xingfan_domain": "https://www.xingfan.cc",
     "hao6v_domain": "https://www.hao6v.org",
     "dygang_domain": "https://www.dygang.net",
     # Plex
@@ -44,7 +45,7 @@ def load_config() -> dict:
 def save_config(cfg: dict) -> dict:
     current = load_config()
     merged = {**current, **cfg}
-    for k in ("qb_url", "plex_url", "meijutt_domain", "hao6v_domain", "dygang_domain", "app_base_url", "notify_bark_url"):
+    for k in ("qb_url", "plex_url", "meijutt_domain", "xingfan_domain", "hao6v_domain", "dygang_domain", "app_base_url", "notify_bark_url"):
         if isinstance(merged.get(k), str):
             merged[k] = merged[k].strip().rstrip("/")
     try:

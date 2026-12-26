@@ -390,6 +390,7 @@
     }
     .b-coral { background: rgba(244, 63, 94, 0.92); color: #fff; }
     .b-sky { background: rgba(56, 189, 248, 0.92); color: #052438; }
+    .b-amber { background: rgba(251, 191, 36, 0.92); color: #2b1a02; }
     .b-green { background: rgba(16, 185, 129, 0.92); color: #022c22; }
     .b-violet { background: rgba(139, 92, 246, 0.92); color: #fff; }
     .b-dark { background: rgba(15, 23, 42, 0.82); color: var(--text-2); border: 1px solid rgba(255,255,255,0.12); }
@@ -823,15 +824,16 @@
             <input id="smartInput" type="text" placeholder="搜你想看的美剧（如：指环王、瑞克和莫蒂），或粘贴任意磁力页链接..." onkeydown="if(event.key==='Enter') handleSmartSubmit()" />
           </div>
           <select id="siteSelect" class="site-select">
-            <option value="all">全站聚合 (3站)</option>
+            <option value="all">全站聚合 (4站)</option>
             <option value="meijutt">美剧天堂</option>
+            <option value="xingfan">星帆影视</option>
             <option value="hao6v">6V电影</option>
             <option value="dygang">电影港</option>
           </select>
           <button id="searchBtn" class="btn" style="height:46px; padding:0 22px;" onclick="handleSmartSubmit()">搜索 / 解析</button>
         </div>
         <div class="quick-chips">
-          <span>支持聚合：美剧天堂 · 6V电影 · 电影港（也支持贴入美剧迷 / 电影天堂详情页网址）</span>
+          <span>支持聚合：美剧天堂 · 星帆影视 · 6V电影 · 电影港（也支持贴入美剧迷 / 电影天堂详情页网址）</span>
         </div>
         <div id="sniffStatus" class="inline-msg"></div>
       </div>
@@ -977,6 +979,10 @@
               <input id="cfgMeijutt" type="text" placeholder="https://www.meijutt.org" />
             </div>
             <div>
+              <label>星帆影视域名</label>
+              <input id="cfgXingfan" type="text" placeholder="https://www.xingfan.cc" />
+            </div>
+            <div>
               <label>6V电影域名</label>
               <input id="cfgHao6v" type="text" placeholder="https://www.hao6v.org" />
             </div>
@@ -1111,6 +1117,7 @@
 
     function sourceBadgeClass(src) {
       if (src === '美剧天堂') return 'badge-tl b-sky';
+      if (src === '星帆影视') return 'badge-tl b-amber';
       if (src === '6V电影') return 'badge-tl b-green';
       if (src === '电影港') return 'badge-tl b-violet';
       return 'badge-tl b-dark';
@@ -1142,6 +1149,7 @@
       document.getElementById('cfgPlexToken').value = cfg.plex_token || '';
       document.getElementById('cfgTmdbKey').value = cfg.tmdb_api_key || '';
       document.getElementById('cfgMeijutt').value = cfg.meijutt_domain || 'https://www.meijutt.org';
+      document.getElementById('cfgXingfan').value = cfg.xingfan_domain || 'https://www.xingfan.cc';
       document.getElementById('cfgHao6v').value = cfg.hao6v_domain || 'https://www.hao6v.org';
       document.getElementById('cfgDygang').value = cfg.dygang_domain || 'https://www.dygang.net';
       document.getElementById('cfgCheckHours').value = cfg.auto_check_hours ?? 12;
@@ -1171,6 +1179,7 @@
         plex_token: document.getElementById('cfgPlexToken').value.trim(),
         tmdb_api_key: document.getElementById('cfgTmdbKey').value.trim(),
         meijutt_domain: document.getElementById('cfgMeijutt').value.trim(),
+        xingfan_domain: document.getElementById('cfgXingfan').value.trim(),
         hao6v_domain: document.getElementById('cfgHao6v').value.trim(),
         dygang_domain: document.getElementById('cfgDygang').value.trim(),
         auto_check_hours: Number(document.getElementById('cfgCheckHours').value || 0),
